@@ -699,7 +699,7 @@ export class PlayView {
       if (cells[l.cell] === EMPTY) return;
       const p = this.cellPt(l.cell);
       const bob = Math.sin(this.now * 2.2 + k * 2) * cs * 0.03;
-      drawKey(ctx, p.x, p.y - cs * 0.04 + bob, cs * 0.62, k);
+      drawKey(ctx, p.x, p.y - cs * 0.02 + bob, cs * 0.82, k);
     });
   }
 

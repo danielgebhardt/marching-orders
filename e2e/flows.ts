@@ -92,8 +92,11 @@ const idle = async () => {
   await page.evaluate(() => localStorage.clear());
   await page.goto(url);
   await page.getByText('Picnic album').click();
+  const lockedSets = await page.locator('.setcard.locked').count();
+  check(lockedSets === 2, `only the first set is open at first (${lockedSets} sets locked)`);
+  await page.locator('.setcard').first().click();
   const locked = await page.locator('.card.locked').count();
-  check(locked === LEVELS.length - 2, `levels 1-2 open at first (${locked} locked)`);
+  check(locked === 28, `levels 1-2 open at first (${locked} locked)`);
   await page.locator('.card').first().click();
   for (const mv of LEVELS[0].solution) {
     const t = await idle();
@@ -103,12 +106,70 @@ const idle = async () => {
   await page.getByText('Picnic raided!').waitFor({ timeout: 20000 });
   const stars = await page.locator('.dlg .stars i').count();
   check(stars === 3, `three stars at par (${stars})`);
-  await page.getByText('Album').click();
+  await page.getByText('Levels', { exact: true }).click();
   const locked2 = await page.locator('.card.locked').count();
-  check(locked2 === LEVELS.length - 3, `clearing level 1 opens level 3 (${locked2} locked)`);
+  check(locked2 === 27, `clearing level 1 opens level 3 (${locked2} locked)`);
   await page.reload();
   await page.getByText('Picnic album').click();
-  check((await page.locator('.card.locked').count()) === LEVELS.length - 3, 'progress survives a reload');
+  await page.locator('.setcard').first().click();
+  check((await page.locator('.card.locked').count()) === 27, 'progress survives a reload');
+}
+
+// 4. a fifth clear in Picnic opens Double Decker
+{
+  await page.evaluate((ids) => {
+    const s = JSON.parse(localStorage.getItem('marching-orders-save')!);
+    for (const id of ids) s.stars[id] = 2;
+    localStorage.setItem('marching-orders-save', JSON.stringify(s));
+  }, LEVELS.slice(1, 4).map((l) => l.id));
+  await page.goto(`${url}?level=5`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  for (const mv of LEVELS[4].solution) {
+    const t = await idle();
+    if (mv[0] === 't') await page.touchscreen.tap(t.tunnels[Number(mv.slice(1))].x, t.tunnels[Number(mv.slice(1))].y);
+    else {
+      const [c, n] = mv.slice(1).split(':').map(Number);
+      const sl = t.slots.find((x: any) => x.squad && x.squad.c === c && x.squad.n === n);
+      await page.touchscreen.tap(sl.x, sl.y);
+    }
+  }
+  await page.getByText('New set open').waitFor({ timeout: 20000 });
+  check(true, 'the win dialog announces Double Decker');
+  await page.getByText('Play Double Decker').click();
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  const title = await page.locator('.bar .title b').textContent();
+  check(title?.startsWith('31.') ?? false, `and starts level 31 (${title})`);
+}
+
+// 5. a padlocked tunnel refuses taps until its key is carried off
+{
+  const n = LEVELS.findIndex((l) => l.locks?.length) + 1;
+  const lv = LEVELS[n - 1];
+  await page.goto(`${url}?level=${n}&all`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  const t = await idle();
+  const lockedT = lv.locks![0].t;
+  check(t.tunnels[lockedT].locked === true, `level ${n} starts with tunnel ${lockedT} padlocked`);
+  await page.touchscreen.tap(t.tunnels[lockedT].x, t.tunnels[lockedT].y);
+  await page.waitForTimeout(300);
+  const t2 = await idle();
+  check(t2.taps === 0 && t2.tunnels[lockedT].locked, 'tapping it does nothing');
+  let opened = false;
+  for (const mv of lv.solution) {
+    const s = await idle();
+    if (mv[0] === 't') await page.touchscreen.tap(s.tunnels[Number(mv.slice(1))].x, s.tunnels[Number(mv.slice(1))].y);
+    else {
+      const [c, nn] = mv.slice(1).split(':').map(Number);
+      const sl = s.slots.find((x: any) => x.squad && x.squad.c === c && x.squad.n === nn);
+      await page.touchscreen.tap(sl.x, sl.y);
+    }
+    const after = await idle();
+    if (!after.tunnels[lockedT].locked) {
+      opened = true;
+      break;
+    }
+  }
+  check(opened, 'carrying off the key opens it');
 }
 
 check(errors.length === 0, `no page errors ${errors.join(' | ')}`);

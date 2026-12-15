@@ -125,7 +125,11 @@ export interface SolveFrom {
 /** Shortest solution from the start, or from a position part-way through. */
 type Playable = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>;
 
-export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom): Solution | null | 'limit' {
+/**
+ * weight > 1 makes it a weighted A*: much faster, and any solution it finds
+ * is real, but not always the shortest (used for hints on big levels).
+ */
+export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight = 1): Solution | null | 'limit' {
   const { w, h, cells } = parsePlate(lv);
   const locks = lockCells(lv);
   const total = lv.columns.reduce((a, c) => a + c.length, 0);
@@ -139,7 +143,7 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom): Soluti
     parent: null,
     move: '',
   };
-  start.f = heur(start.heads, start.rest);
+  start.f = weight * heur(start.heads, start.rest);
   const open = new Heap<Node>((a, b) => a.f < b.f || (a.f === b.f && a.g > b.g));
   const seen = new Map<string, number>();
   open.push(start);
@@ -159,7 +163,7 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom): Soluti
       const k = keyOf(m);
       if ((seen.get(k) ?? Infinity) <= g) continue;
       seen.set(k, g);
-      open.push({ ...m, g, f: g + heur(m.heads, m.rest), parent: n, move: m.move });
+      open.push({ ...m, g, f: g + weight * heur(m.heads, m.rest), parent: n, move: m.move });
     }
   }
   return null;

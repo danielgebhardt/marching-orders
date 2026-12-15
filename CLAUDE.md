@@ -23,7 +23,7 @@ and Android. Read `README.md` for the rules and commands.
   in play and can only differ in rare cases; the dead-end check is a soft hint,
   not a loss, for that reason.
 - After changing rules or pictures: `npx tsx scripts/generate.ts`, `npm test`,
-  `npm run build`, then `npx tsx e2e/play.ts 1-30` and `e2e/flows.ts` against
+  `npm run build`, then `npx tsx e2e/play.ts 1-90` and `e2e/flows.ts` against
   `npx vite preview --port 4173`.
 - Level ids are permanent (saves are keyed by id). Don't rename them.
 
@@ -35,6 +35,12 @@ and Android. Read `README.md` for the rules and commands.
   `scripts/generate.ts` interpolate between neighbours). All 30 are pinned in
   `src/levels/levels.lock.json`. **Never change a pinned level**; add new levels
   or sets after the existing ones so numbering and saves stay put.
+- Then two more sets (Double Decker 31-60: crumbs with a crumb underneath,
+  `LevelDef.under`; Lunchbox Locks 61-90: padlocked tunnels with key crumbs,
+  `LevelDef.locks`). Sets live in `src/core/sets.ts`; a set opens after 5 clears
+  in the previous one. Plate cells encode layers as top + 10 x (under + 1)
+  (`topOf`, `peel` in `board.ts`). Level hashes include `under`/`locks` only when
+  present. Append future sets after Lunchbox Locks.
 - Pictures whose colours are one dominant block come out too easy whatever the
   squad split; interleave colours (stripes, checks, buried centres) to make a
   picture harder. `scripts/measure.ts` prints the ramp, `scripts/artshot.ts`

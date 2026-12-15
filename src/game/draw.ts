@@ -139,6 +139,10 @@ export function drawKey(ctx: Ctx, x: number, y: number, s: number, metal: number
     ctx.lineTo(s * 0.42, s * 0.12);
   };
   path();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = s * 0.34;
+  ctx.stroke();
+  path();
   ctx.strokeStyle = INK;
   ctx.lineWidth = s * 0.2;
   ctx.stroke();
@@ -342,7 +346,7 @@ export function daisy(ctx: Ctx, x: number, y: number, r: number) {
 }
 
 /** Draw a level's picture into a small canvas (album cards, dialogs). */
-export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132) {
+export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132, under?: string[]) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.width = px * dpr;
   canvas.height = px * dpr;
@@ -356,7 +360,8 @@ export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132) {
   art.forEach((row, y) =>
     [...row].forEach((ch, x) => {
       const i = CRUMBS.findIndex((c) => c.key === ch);
-      if (i >= 0) drawCrumb(ctx, ox + x * s, oy + y * s, s, CRUMBS[i]);
+      const u = CRUMBS.find((c) => c.key === under?.[y]?.[x]);
+      if (i >= 0) drawCrumb(ctx, ox + x * s, oy + y * s, s, CRUMBS[i], 1, u);
     }),
   );
 }

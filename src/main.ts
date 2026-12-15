@@ -154,7 +154,7 @@ function showAlbum() {
       <span class="txt"><b>${esc(set.name)}</b><span class="nums">Levels ${first + 1}–${first + set.count}</span>
       <span class="bl">${esc(set.blurb)}</span><span class="pr">${status}</span></span></button>`);
     const show = LEVELS[Math.min(first + 2, LEVELS.length - 1)];
-    if (show) thumbnail(card.querySelector('canvas')!, show.art, 110);
+    if (show) thumbnail(card.querySelector('canvas')!, show.art, 110, show.under);
     card.addEventListener('click', () => {
       if (!open) {
         sfx.nope();
@@ -182,7 +182,7 @@ function showSet(k: number) {
       <canvas></canvas><span class="no">${i + 1}</span>
       <span class="nm">${open ? esc(lv.name) : 'Locked'}</span>
       <span class="st">${starStr(s)}</span></button>`);
-    thumbnail(card.querySelector('canvas')!, lv.art, 150);
+    thumbnail(card.querySelector('canvas')!, lv.art, 150, lv.under);
     card.addEventListener('click', () => {
       if (!open) {
         sfx.nope();
@@ -290,7 +290,12 @@ function askHint() {
   worker?.terminate();
   worker = new Worker(new URL('./game/hint.worker.ts', import.meta.url), { type: 'module' });
   const asked = view;
+  // big plates can take a moment on a phone
+  const slow = setTimeout(() => {
+    if (worker && view === asked) flashTip('Thinking…');
+  }, 700);
   worker.onmessage = (e: MessageEvent<string | null>) => {
+    clearTimeout(slow);
     worker?.terminate();
     worker = null;
     if (view !== asked || view.game.busy) return;

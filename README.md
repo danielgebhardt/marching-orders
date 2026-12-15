@@ -28,6 +28,18 @@ iPhone/iPad (Safari: Share, then **Add to Home Screen**) and Android (Chrome:
   a time, which is always possible.
 - Later levels hide some squads (`?`) until they reach the front of their tunnel.
 
+## Sets
+
+Three sets of 30. A set opens after 5 clears in the one before it, and within
+a set levels open two ahead of the furthest one cleared. Each set ramps from
+gentle to hard on its own.
+
+| Levels | Set | What's new |
+|---|---|---|
+| 1–30 | Picnic | the basics: tunnels, chambers, jams, hidden squads |
+| 31–60 | Double Decker | some crumbs have another crumb **underneath** (the dot shows its colour). Carrying off the top one uncovers it, and it blocks the view until it goes too |
+| 61–90 | Lunchbox Locks | some tunnels are **padlocked**. A tunnel opens once a squad carries off the crumb with its key (gold key for the gold lock, silver for silver) |
+
 ## Tech
 
 - TypeScript + Vite, drawn with plain **Canvas 2D**: no game engine. The whole
@@ -60,8 +72,8 @@ Browser checks (Playwright, iPhone 13 size, real touch taps), against
 `npx vite preview --port 4173`:
 
 ```bash
-npx tsx e2e/play.ts 1-30 [--shots]   # each level clears in exactly par
-npx tsx e2e/flows.ts                 # jam + rescue, hint, unlocking, saving
+npx tsx e2e/play.ts 1-90 [--shots]   # each level clears in exactly par
+npx tsx e2e/flows.ts                 # jam + rescue, hint, unlocking, sets, padlocks, saving
 npx tsx e2e/menus.ts                 # title and album screenshots
 ```
 
@@ -86,6 +98,15 @@ between them have targets interpolated from their neighbours. Levels 29–30 go
 a little past the old finale. New ideas arrive one at a time: two tunnels
 (3), resting (5), traffic jams (10), hints (11), three tunnels with two
 chambers (10+), hidden squads (22), four tunnels (26).
+
+Sets after Picnic take their targets from one ramp (`RAMP` in
+`scripts/generate.ts`) by position in the set. In Lunchbox Locks the generator
+also places the keys: one padlock up to level 75, two after. The greedy player
+counts freeing a padlocked tunnel as an obvious move. Sets are generated in
+parallel with `--out` and combined with `--merge`.
+
+Hints solve exactly when they can; on the biggest plates they fall back to a
+quick weighted search, which always gives a move that still clears the plate.
 
 Every shipped level is **pinned**: `src/levels/levels.lock.json` holds a hash of
 everything that decides how it plays, a test fails if one changes, and the
