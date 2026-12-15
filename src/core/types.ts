@@ -6,6 +6,12 @@ export interface Squad {
   hidden?: boolean;
 }
 
+export interface Lock {
+  t: number;
+  x: number;
+  y: number;
+}
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -13,6 +19,10 @@ export interface LevelDef {
   tip?: string;
   /** Rows of crumb letters, '.' for an empty spot. */
   art: string[];
+  /** Crumbs lying under the top ones, same grid as art ('.' for none). */
+  under?: string[];
+  /** Padlocked tunnels: tunnel t opens once the key crumb at (x, y) is carried off. */
+  locks?: Lock[];
   /** Number of resting chambers. */
   slots: number;
   /** Tunnels of squads, front (next out) first. */

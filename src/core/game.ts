@@ -13,9 +13,12 @@
  * - A squad that finishes a lap still hungry needs a free resting chamber. A
  *   resting squad gives up its chamber as soon as it is tapped. No free
  *   chamber means a traffic jam, and the level is lost (unless rescued).
+ * - Some crumbs have another crumb underneath. Carrying off the top one
+ *   uncovers it, and it blocks the view until it is carried off too.
+ * - A padlocked tunnel can't send squads until its key crumb is carried off.
  * - The level is won when the plate is empty.
  */
-import { EMPTY, type Geometry, firstVisible, geometry, lap, parseArt } from './board';
+import { EMPTY, type Geometry, crumbCount, firstVisible, geometry, isLocked, lap, lockCells, parsePlate, peel, topOf } from './board';
 import type { LevelDef, Squad } from './types';
 
 export const GAP = 3;
@@ -37,6 +40,7 @@ export type GameEvent =
   | { t: 'enter'; id: number }
   | { t: 'take'; id: number; cell: number; c: number; station: number; left: number; k: number }
   | { t: 'home'; id: number; station: number }
+  | { t: 'unlock'; tunnel: number }
   | { t: 'rest'; id: number; slot: number }
   | { t: 'jam'; id: number }
   | { t: 'stuck' }
@@ -48,6 +52,7 @@ export class Game {
   readonly g: Geometry;
   readonly cells: Int8Array;
   readonly tunnels: Squad[][];
+  readonly locks: { t: number; cell: number }[];
   slots: (Runner | null)[];
   trail: Runner[] = [];
   queue: Runner[] = [];
@@ -67,10 +72,11 @@ export class Game {
     readonly level: LevelDef,
     readonly walkSteps = 0,
   ) {
-    const { w, h, cells } = parseArt(level.art);
+    const { w, h, cells } = parsePlate(level);
     this.g = geometry(w, h);
     this.cells = cells;
-    this.left = cells.reduce((a, c) => a + (c !== EMPTY ? 1 : 0), 0);
+    this.left = crumbCount(cells);
+    this.locks = lockCells(level);
     this.tunnels = level.columns.map((col) => col.map((s) => ({ ...s })));
     this.slots = Array.from({ length: level.slots }, () => null);
   }
@@ -83,8 +89,12 @@ export class Game {
     return this.trail.length > 0 || this.queue.length > 0;
   }
 
+  locked(i: number) {
+    return isLocked(this.cells, this.locks, i);
+  }
+
   canSendTunnel(i: number) {
-    return this.status === 'play' && (this.tunnels[i]?.length ?? 0) > 0;
+    return this.status === 'play' && (this.tunnels[i]?.length ?? 0) > 0 && !this.locked(i);
   }
 
   sendTunnel(i: number): Runner | null {
@@ -156,11 +166,12 @@ export class Game {
   private act(r: Runner, ev: GameEvent[]) {
     const st = this.g.stations[r.pos];
     const i = firstVisible(this.cells, st);
-    if (i < 0 || this.cells[i] !== r.c || r.n === 0) return;
-    this.cells[i] = EMPTY;
+    if (i < 0 || topOf(this.cells[i]) !== r.c || r.n === 0) return;
+    this.cells[i] = peel(this.cells[i]);
     this.left--;
     r.n--;
     ev.push({ t: 'take', id: r.id, cell: i, c: r.c, station: r.pos, left: r.n, k: r.start - r.n - 1 });
+    if (this.cells[i] === EMPTY) for (const l of this.locks) if (l.cell === i) ev.push({ t: 'unlock', tunnel: l.t });
     if (r.n === 0) {
       this.trail.splice(this.trail.indexOf(r), 1);
       ev.push({ t: 'home', id: r.id, station: r.pos });
@@ -176,9 +187,9 @@ export class Game {
     for (const r of this.slots) {
       if (r && lap(this.cells.slice(), this.g, r.c, r.n) < r.n) return false;
     }
-    for (const t of this.tunnels) {
+    for (const [i, t] of this.tunnels.entries()) {
       const s = t[0];
-      if (s && lap(this.cells.slice(), this.g, s.c, s.n) === 0) return false;
+      if (s && !this.locked(i) && lap(this.cells.slice(), this.g, s.c, s.n) === 0) return false;
     }
     return true;
   }

@@ -12,6 +12,22 @@ import type { LevelDef } from './types';
 
 export const EMPTY = -1;
 
+/*
+ * A plate cell is EMPTY, or a crumb colour 0-9, or a layered crumb: the top
+ * colour plus 10 x (the colour underneath + 1). Squads only ever see the top.
+ */
+export const topOf = (v: number) => (v < 0 ? EMPTY : v % 10);
+/** What is left of a spot once its top crumb is carried off. */
+export const peel = (v: number) => (v >= 10 ? Math.floor(v / 10) - 1 : EMPTY);
+/** The colour underneath, or EMPTY. */
+export const underOf = (v: number) => peel(v);
+/** Crumbs on the plate, counting both layers. */
+export function crumbCount(cells: Int8Array): number {
+  let n = 0;
+  for (const v of cells) if (v !== EMPTY) n += v >= 10 ? 2 : 1;
+  return n;
+}
+
 export interface Station {
   /** Position in cell units; the picture spans [0,w] x [0,h]. */
   x: number;
@@ -43,6 +59,34 @@ export function parseArt(art: string[]): { w: number; h: number; cells: Int8Arra
   });
   return { w, h, cells };
 }
+
+/** The whole plate: the picture, with any crumbs underneath folded in. */
+export function parsePlate(lv: Pick<LevelDef, 'art' | 'under'>): { w: number; h: number; cells: Int8Array } {
+  const p = parseArt(lv.art);
+  if (!lv.under) return p;
+  const u = parseArt(lv.under);
+  if (u.w > p.w || u.h > p.h) throw new Error('under layer is bigger than the picture');
+  for (let y = 0; y < u.h; y++)
+    for (let x = 0; x < u.w; x++) {
+      const c = u.cells[y * u.w + x];
+      if (c === EMPTY) continue;
+      const i = y * p.w + x;
+      if (p.cells[i] === EMPTY) throw new Error(`under crumb at ${x},${y} has nothing on top`);
+      p.cells[i] = p.cells[i] + 10 * (c + 1);
+    }
+  return p;
+}
+
+/** Cell indexes of the key crumbs, by lock. */
+export function lockCells(lv: Pick<LevelDef, 'locks' | 'art'>): { t: number; cell: number }[] {
+  if (!lv.locks?.length) return [];
+  const w = Math.max(...lv.art.map((r) => r.length));
+  return lv.locks.map((l) => ({ t: l.t, cell: l.y * w + l.x }));
+}
+
+/** Is tunnel t still padlocked? */
+export const isLocked = (cells: Int8Array, locks: { t: number; cell: number }[], t: number) =>
+  locks.some((l) => l.t === t && cells[l.cell] !== EMPTY);
 
 const geoCache = new Map<string, Geometry>();
 
@@ -82,8 +126,8 @@ export function lap(cells: Int8Array, g: Geometry, c: number, n: number): number
   for (const st of g.stations) {
     if (n === 0) break;
     const i = firstVisible(cells, st);
-    if (i >= 0 && cells[i] === c) {
-      cells[i] = EMPTY;
+    if (i >= 0 && topOf(cells[i]) === c) {
+      cells[i] = peel(cells[i]);
       n--;
     }
   }
@@ -92,13 +136,24 @@ export function lap(cells: Int8Array, g: Geometry, c: number, n: number): number
 
 export function countColours(cells: Int8Array): number[] {
   const out: number[] = [];
-  for (const c of cells) if (c !== EMPTY) out[c] = (out[c] ?? 0) + 1;
+  for (const v of cells) {
+    if (v === EMPTY) continue;
+    const c = topOf(v);
+    out[c] = (out[c] ?? 0) + 1;
+    const u = underOf(v);
+    if (u !== EMPTY) out[u] = (out[u] ?? 0) + 1;
+  }
   return out;
 }
 
 /** Throws if the squads don't carry exactly the crumbs in the picture. */
-export function checkLevel(lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>) {
-  const { cells } = parseArt(lv.art);
+export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>) {
+  const { w, h, cells } = parsePlate(lv);
+  for (const l of lv.locks ?? []) {
+    if (l.t < 0 || l.t >= lv.columns.length) throw new Error(`lock on missing tunnel ${l.t}`);
+    if (l.x < 0 || l.y < 0 || l.x >= w || l.y >= h || cells[l.y * w + l.x] === EMPTY) throw new Error(`key at ${l.x},${l.y} is not on a crumb`);
+  }
+  if (lv.locks && new Set(lv.locks.map((l) => l.t)).size !== lv.locks.length) throw new Error('two locks on one tunnel');
   const need = countColours(cells);
   const have: number[] = [];
   for (const col of lv.columns) for (const s of col) have[s.c] = (have[s.c] ?? 0) + s.n;
