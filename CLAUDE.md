@@ -26,3 +26,7 @@ and Android. Read `README.md` for the rules and commands.
   `npm run build`, then `npx tsx e2e/play.ts 1-10` and `e2e/flows.ts` against
   `npx vite preview --port 4173`.
 - Level ids are permanent (saves are keyed by id). Don't rename them.
+
+## State
+- 10-level demo shipped. The user installed it on their iPhone (Home Screen web
+  app) and played all 10 levels with no issues.
