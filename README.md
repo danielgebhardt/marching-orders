@@ -21,8 +21,8 @@ iPhone/iPad (Safari: Share, then **Add to Home Screen**) and Android (Chrome:
   **chambers**. Tap it to send it out again.
 - A hungry squad that comes home to full chambers causes a **traffic jam**,
   and you lose (or dig a spare chamber for a star).
-- Clear the plate to win. Stars: 3 at par (the fewest taps possible), 2 within
-  par + 2, else 1. Each hint or spare chamber costs a star.
+- Clear the plate to win. Stars: 3 within one tap of par (the fewest taps
+  possible), 2 within par + 3, else 1. Each hint or spare chamber costs a star.
 - You can send several squads at once; they march in single file, 3 stations
   apart, and the leader picks first. The par and the hints assume one squad at
   a time, which is always possible.

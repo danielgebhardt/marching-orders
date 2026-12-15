@@ -1,4 +1,5 @@
 /** Progress, keyed by permanent level id. */
+import { stars } from '../core/game';
 import { storeGet, storeSet } from './platform';
 
 export interface Save {
@@ -8,6 +9,8 @@ export interface Save {
   sound: boolean;
   haptics: boolean;
   symbols: boolean;
+  /** Set once stars were re-graded for the one-tap grace (Dec 2026). */
+  grace?: boolean;
 }
 
 const KEY = 'marching-orders-save';
@@ -26,6 +29,24 @@ export function loadSave(): Save {
 
 export function writeSave(s: Save) {
   storeSet(KEY, JSON.stringify(s));
+}
+
+/**
+ * One-time re-grade when the star thresholds gained a tap of grace. A saved
+ * grade is raised only when it matches the old grade of the best tap count,
+ * so clears whose stars were cut by hints or spare chambers keep theirs.
+ */
+export function regrade(s: Save, par: Record<string, number>): boolean {
+  if (s.grace) return false;
+  s.grace = true;
+  for (const [id, got] of Object.entries(s.stars)) {
+    const best = s.best[id];
+    const p = par[id];
+    if (best === undefined || p === undefined) continue;
+    const old = best <= p ? 3 : best <= p + 2 ? 2 : 1;
+    if (got === old) s.stars[id] = Math.max(got, stars(best, p, 0));
+  }
+  return true;
 }
 
 /** A level opens once a level at most two before it is cleared. */

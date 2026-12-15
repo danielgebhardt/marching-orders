@@ -5,7 +5,7 @@ import { setSymbols, thumbnail } from './game/draw';
 import { LEVELS } from './game/levels';
 import { setHaptics } from './game/platform';
 import { PlayView } from './game/play';
-import { isOpen, loadSave, writeSave } from './game/save';
+import { isOpen, loadSave, regrade, writeSave } from './game/save';
 
 const params = new URLSearchParams(location.search);
 const ALL = params.has('all') || location.hash === '#all';
@@ -14,6 +14,7 @@ const SPEED = Number(params.get('speed') || 1);
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 const ui = document.getElementById('ui')!;
 const save = loadSave();
+if (regrade(save, Object.fromEntries(LEVELS.map((l) => [l.id, l.par])))) writeSave(save);
 setSound(save.sound);
 setHaptics(save.haptics);
 setSymbols(save.symbols);

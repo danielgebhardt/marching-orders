@@ -55,6 +55,12 @@ describe('Game', () => {
     expect(stars(g.taps, 1, 0)).toBe(3);
   });
 
+  it('gives a tap of grace for 3 stars and three for 2', () => {
+    expect([10, 11, 12, 13, 14].map((t) => stars(t, 10, 0))).toEqual([3, 3, 2, 2, 1]);
+    expect(stars(11, 10, 1)).toBe(2);
+    expect(stars(20, 10, 5)).toBe(1);
+  });
+
   it('rests a hungry squad, and re-sends it', () => {
     // green behind red on every side: green can't see it until red goes
     const g = new Game(lv(['RRR', 'RGR', 'RRR'], [[{ c: 3, n: 1 }, { c: 0, n: 8 }]]));

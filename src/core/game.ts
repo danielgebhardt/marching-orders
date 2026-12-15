@@ -203,8 +203,8 @@ export class Game {
   }
 }
 
-/** Stars: 3 at par, 2 within par + 2, else 1; each rescue costs one (min 1). */
+/** Stars: 3 within par + 1, 2 within par + 3, else 1; each rescue or hint costs one (min 1). */
 export function stars(taps: number, par: number, rescues: number): number {
-  const base = taps <= par ? 3 : taps <= par + 2 ? 2 : 1;
+  const base = taps <= par + 1 ? 3 : taps <= par + 3 ? 2 : 1;
   return Math.max(1, base - rescues);
 }
