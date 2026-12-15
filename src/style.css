@@ -103,3 +103,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes pop { from { transform: scale(0.7); opacity: 0; } }
 @keyframes star { from { transform: scale(0) rotate(-40deg); } }
 @media (prefers-reduced-motion: reduce) { .dlg, .veil, .dlg .stars i { animation: none; } }
+
+/* album: one card per set */
+.list { display: flex; flex-direction: column; gap: 12px; }
+.setcard { background: var(--cream); border-radius: 18px; padding: 10px; box-shadow: 0 5px 0 rgba(59, 36, 22, 0.35);
+  display: flex; gap: 12px; align-items: center; text-align: left; transition: transform 0.08s; }
+.setcard:active { transform: translateY(3px); }
+.setcard canvas { width: 92px; height: 92px; flex: none; border-radius: 12px; background: #eaf4fb; }
+.setcard .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.setcard b { font-size: 20px; font-weight: 900; }
+.setcard .nums { font-size: 12px; font-weight: 800; opacity: 0.6; }
+.setcard .bl { font-size: 14px; line-height: 1.25; }
+.setcard .pr { font-size: 13px; font-weight: 800; margin-top: 2px; }
+.setcard .pr i { font-style: normal; color: #f6b400; }
+.setcard.locked { opacity: 0.75; }
+.setcard.locked canvas { filter: grayscale(1) brightness(0.35); }
+.newset { background: #fff1b8; border-radius: 12px; padding: 8px 10px; margin: 4px 0 10px; font-weight: 700; }

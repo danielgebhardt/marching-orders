@@ -6,7 +6,7 @@
  * resting squads. Heuristic: every squad still in a tunnel needs a tap, and
  * every resting squad needs another one (admissible).
  */
-import { EMPTY, geometry, lap, parseArt } from './board';
+import { EMPTY, crumbCount, geometry, isLocked, lap, lockCells, parsePlate } from './board';
 import type { LevelDef, Squad } from './types';
 
 interface Node {
@@ -83,12 +83,13 @@ export function moves(
   slots: number,
   w: number,
   h: number,
+  locks: { t: number; cell: number }[] = [],
 ): Move[] {
   const g = geometry(w, h);
   const out: Move[] = [];
   columns.forEach((col, i) => {
     const s = col[heads[i]];
-    if (!s) return;
+    if (!s || (locks.length && isLocked(cells, locks, i))) return;
     const c2 = cells.slice();
     const left = lap(c2, g, s.c, s.n);
     if (left > 0 && rest.length >= slots) return; // traffic jam
@@ -122,12 +123,15 @@ export interface SolveFrom {
 }
 
 /** Shortest solution from the start, or from a position part-way through. */
-export function solve(
-  lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>,
-  maxNodes = 400000,
-  from?: SolveFrom,
-): Solution | null | 'limit' {
-  const { w, h, cells } = parseArt(lv.art);
+type Playable = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>;
+
+/**
+ * weight > 1 makes it a weighted A*: much faster, and any solution it finds
+ * is real, but not always the shortest (used for hints on big levels).
+ */
+export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight = 1): Solution | null | 'limit' {
+  const { w, h, cells } = parsePlate(lv);
+  const locks = lockCells(lv);
   const total = lv.columns.reduce((a, c) => a + c.length, 0);
   const heur = (heads: number[], rest: unknown[]) => total - heads.reduce((a, b) => a + b, 0) + rest.length;
   const start: Node = {
@@ -139,7 +143,7 @@ export function solve(
     parent: null,
     move: '',
   };
-  start.f = heur(start.heads, start.rest);
+  start.f = weight * heur(start.heads, start.rest);
   const open = new Heap<Node>((a, b) => a.f < b.f || (a.f === b.f && a.g > b.g));
   const seen = new Map<string, number>();
   open.push(start);
@@ -154,18 +158,18 @@ export function solve(
     }
     if ((seen.get(keyOf(n)) ?? Infinity) < n.g) continue;
     if (++expanded > maxNodes) return 'limit';
-    for (const m of moves(n.cells, n.heads, n.rest, lv.columns, lv.slots, w, h)) {
+    for (const m of moves(n.cells, n.heads, n.rest, lv.columns, lv.slots, w, h, locks)) {
       const g = n.g + 1;
       const k = keyOf(m);
       if ((seen.get(k) ?? Infinity) <= g) continue;
       seen.set(k, g);
-      open.push({ ...m, g, f: g + heur(m.heads, m.rest), parent: n, move: m.move });
+      open.push({ ...m, g, f: g + weight * heur(m.heads, m.rest), parent: n, move: m.move });
     }
   }
   return null;
 }
 
-type Policy = (opts: { move: Move; eaten: number; done: boolean; fromRest: boolean }[], rnd: () => number) => number;
+type Policy = (opts: { move: Move; eaten: number; done: boolean; fromRest: boolean; unlocks: boolean }[], rnd: () => number) => number;
 
 /** A player who taps anything (except a resting squad that would take nothing). */
 const randomPolicy: Policy = (opts, rnd) => Math.floor(rnd() * opts.length);
@@ -173,20 +177,22 @@ const randomPolicy: Policy = (opts, rnd) => Math.floor(rnd() * opts.length);
 /**
  * A sensible player with no look-ahead: send a squad that will come home
  * full if there is one, else re-send a resting squad that will take most,
- * else the tunnel squad that takes most. Ties at random.
+ * else the tunnel squad that takes most. A move that frees a padlocked
+ * tunnel counts as much as one that comes home full. Ties at random.
  */
 const greedyPolicy: Policy = (opts, rnd) => {
-  const score = (o: (typeof opts)[number]) => (o.done ? 1000 : 0) + (o.fromRest ? 500 : 0) + o.eaten;
+  const score = (o: (typeof opts)[number]) => (o.done || o.unlocks ? 1000 : 0) + (o.fromRest ? 500 : 0) + o.eaten;
   const best = Math.max(...opts.map(score));
   const top = opts.map((o, i) => [o, i] as const).filter(([o]) => score(o) === best);
   return top[Math.floor(rnd() * top.length)][1];
 };
 
-function clearRate(lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>, policy: Policy, tries: number, seed: number): number {
-  const { w, h, cells } = parseArt(lv.art);
+function clearRate(lv: Playable, policy: Policy, tries: number, seed: number): number {
+  const { w, h, cells } = parsePlate(lv);
+  const locks = lockCells(lv);
   let s = seed >>> 0 || 1;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const count = (c: Int8Array) => c.reduce((a, x) => a + (x === EMPTY ? 0 : 1), 0);
+  const count = crumbCount;
   let wins = 0;
   for (let t = 0; t < tries; t++) {
     let cur = cells;
@@ -199,13 +205,16 @@ function clearRate(lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>, policy: Poli
         wins++;
         break;
       }
-      const legal = moves(cur, heads, rest, lv.columns, lv.slots, w, h);
-      const jams = lv.columns.filter((col, i) => col[heads[i]] && !legal.some((m) => m.move === `t${i}`)).length;
+      const legal = moves(cur, heads, rest, lv.columns, lv.slots, w, h, locks);
+      const jams = lv.columns.filter(
+        (col, i) => col[heads[i]] && !isLocked(cur, locks, i) && !legal.some((m) => m.move === `t${i}`),
+      ).length;
       const opts = legal.map((m) => ({
         move: m,
         eaten: left - count(m.cells),
         done: m.rest.length <= rest.length && m.move[0] === 't',
         fromRest: m.move[0] === 'r',
+        unlocks: locks.some((l) => cur[l.cell] !== EMPTY && m.cells[l.cell] === EMPTY),
       }));
       if (!opts.length) break;
       // the random player may also walk into a jam
@@ -220,9 +229,9 @@ function clearRate(lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>, policy: Poli
 }
 
 /** Share of random tappers who clear the level. */
-export const randomClearRate = (lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>, tries = 200, seed = 1) =>
+export const randomClearRate = (lv: Playable, tries = 200, seed = 1) =>
   clearRate(lv, randomPolicy, tries, seed);
 
 /** Share of sensible players without look-ahead who clear the level. */
-export const greedyClearRate = (lv: Pick<LevelDef, 'art' | 'columns' | 'slots'>, tries = 40, seed = 1) =>
+export const greedyClearRate = (lv: Playable, tries = 40, seed = 1) =>
   clearRate(lv, greedyPolicy, tries, seed);

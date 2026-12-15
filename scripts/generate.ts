@@ -11,9 +11,10 @@
  * are; only their name and tip follow scripts/lib/art.ts. --force re-rolls them.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { checkLevel, countColours, parseArt } from '../src/core/board';
+import { EMPTY, checkLevel, countColours, parsePlate } from '../src/core/board';
+import { SETS, SET_START } from '../src/core/sets';
 import { greedyClearRate, randomClearRate, solve } from '../src/core/solver';
-import type { LevelDef, Squad } from '../src/core/types';
+import type { LevelDef, Lock, Squad } from '../src/core/types';
 import { PICTURES } from './lib/art';
 
 interface Spec {
@@ -28,6 +29,72 @@ interface Spec {
   greedy: number;
   /** Wanted re-sends in the shortest solution (par minus squads). */
   extra: [number, number];
+  /** Padlocked tunnels (Lunchbox Locks). */
+  locks?: number;
+}
+
+/**
+ * Sets after Picnic each ramp from gentle to hard on their own. Targets are
+ * read off these anchors by position in the set (0-29), interpolating the
+ * rates and stepping the rest.
+ */
+const RAMP: { k: number; rate: number; greedy: number; tunnels: number; slots: number; hidden: number; extra: [number, number]; lo: number; hi: number }[] = [
+  { k: 0, rate: 1, greedy: 1, tunnels: 1, slots: 4, hidden: 0, extra: [0, 2], lo: 6, hi: 14 },
+  { k: 1, rate: 0.95, greedy: 1, tunnels: 2, slots: 3, hidden: 0, extra: [0, 2], lo: 4, hi: 12 },
+  { k: 4, rate: 0.75, greedy: 1, tunnels: 3, slots: 3, hidden: 0, extra: [1, 3], lo: 4, hi: 12 },
+  { k: 8, rate: 0.45, greedy: 1, tunnels: 3, slots: 2, hidden: 0, extra: [1, 4], lo: 4, hi: 12 },
+  { k: 13, rate: 0.15, greedy: 0.8, tunnels: 3, slots: 2, hidden: 0, extra: [2, 5], lo: 3, hi: 11 },
+  { k: 18, rate: 0.05, greedy: 0.4, tunnels: 3, slots: 2, hidden: 2, extra: [2, 6], lo: 3, hi: 10 },
+  { k: 23, rate: 0.02, greedy: 0.15, tunnels: 4, slots: 2, hidden: 4, extra: [3, 8], lo: 3, hi: 10 },
+  { k: 29, rate: 0, greedy: 0.04, tunnels: 4, slots: 2, hidden: 6, extra: [4, 10], lo: 3, hi: 11 },
+];
+
+function rampSpec(set: string, k: number): Spec {
+  let a = RAMP[0];
+  let b = RAMP[RAMP.length - 1];
+  for (let j = 0; j < RAMP.length - 1; j++)
+    if (k >= RAMP[j].k && k <= RAMP[j + 1].k) {
+      a = RAMP[j];
+      b = RAMP[j + 1];
+      break;
+    }
+  const f = b.k === a.k ? 0 : (k - a.k) / (b.k - a.k);
+  const lerp = (x: number, y: number) => Math.round((x + (y - x) * f) * 100) / 100;
+  const spec: Spec = {
+    tunnels: a.tunnels,
+    slots: a.slots,
+    lo: a.lo,
+    hi: a.hi,
+    hidden: Math.round(a.hidden + (b.hidden - a.hidden) * f),
+    rate: lerp(a.rate, b.rate),
+    greedy: lerp(a.greedy, b.greedy),
+    extra: a.extra,
+  };
+  if (set === 'locks') {
+    spec.locks = k < 15 ? 1 : 2;
+    // a locked tunnel needs company: at least one more open tunnel
+    spec.tunnels = Math.max(spec.tunnels, spec.locks + 1);
+  }
+  return spec;
+}
+
+/** Smaller squads for small pictures, so their difficulty can be tuned finely. */
+const SQUAD_SIZE: Record<string, [number, number]> = {
+  pretzel: [2, 4],
+  croissant: [2, 6],
+  riceball: [2, 5],
+  gingerbread: [2, 6],
+  milkshake: [3, 7],
+  springroll: [2, 6],
+};
+
+function specFor(id: string, i: number): Spec | undefined {
+  if (SPECS[id]) return SPECS[id];
+  const set = SETS.findIndex((_, k) => i >= SET_START[k] && i < SET_START[k] + SETS[k].count);
+  if (set <= 0) return undefined;
+  const sp = rampSpec(SETS[set].id, i - SET_START[set]);
+  if (SQUAD_SIZE[id]) [sp.lo, sp.hi] = SQUAD_SIZE[id];
+  return sp;
 }
 
 const SPECS: Record<string, Spec> = {
@@ -105,8 +172,8 @@ function split(k: number, lo: number, hi: number): number[] {
   return parts;
 }
 
-function layout(art: string[], sp: Spec): Squad[][] {
-  const counts = countColours(parseArt(art).cells);
+function layout(pic: { art: string[]; under?: string[] }, sp: Spec): Squad[][] {
+  const counts = countColours(parsePlate(pic).cells);
   const squads: Squad[] = [];
   counts.forEach((k, c) => {
     if (k) for (const n of split(k, sp.lo, sp.hi)) squads.push({ c, n });
@@ -125,7 +192,19 @@ function layout(art: string[], sp: Spec): Squad[][] {
   return cols;
 }
 
+/** Padlock some tunnels, each with a key on a random crumb (never two keys on one crumb). */
+function placeLocks(pic: { art: string[]; under?: string[] }, n: number, tunnels: number): Lock[] | undefined {
+  if (!n) return undefined;
+  const { w, cells } = parsePlate(pic);
+  const spots = shuffle([...cells.keys()].filter((i) => cells[i] !== EMPTY));
+  const ts = shuffle([...Array(tunnels).keys()]).slice(0, n).sort((a, b) => a - b);
+  return ts.map((t, j) => ({ t, x: spots[j] % w, y: Math.floor(spots[j] / w) }));
+}
+
 const file = new URL('../src/levels/levels.json', import.meta.url);
+// --out writes elsewhere (to run sets in parallel, then merge with --merge a.json,b.json)
+const outFile = opt('--out') ? new URL(opt('--out')!, `file://${process.cwd()}/`) : file;
+const merge = (opt('--merge') ?? '').split(',').filter(Boolean);
 let existing: LevelDef[] = [];
 try {
   existing = JSON.parse(readFileSync(file, 'utf8'));
@@ -134,14 +213,23 @@ try {
 }
 
 const out: LevelDef[] = [];
-for (const pic of PICTURES) {
-  const sp = SPECS[pic.id];
+// levels made by parallel runs replace the ones here
+for (const m of merge) {
+  for (const lv of JSON.parse(readFileSync(m, 'utf8')) as LevelDef[]) {
+    const k = existing.findIndex((l) => l.id === lv.id);
+    if (k >= 0) existing[k] = lv;
+    else existing.push(lv);
+  }
+}
+
+for (const [pi, pic] of PICTURES.entries()) {
+  const sp = specFor(pic.id, pi);
   const old = existing.find((l) => l.id === pic.id);
   if (!sp) throw new Error(`${pic.id}: no spec`);
   if ((only && !only.test(pic.id)) || (lock[pic.id] && !force)) {
     if (old) {
       const { tip: _t, ...keep } = old;
-      out.push({ ...keep, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), art: pic.art });
+      out.push({ ...keep, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), art: pic.art, ...(pic.under ? { under: pic.under } : {}) });
     } else if (lock[pic.id]) throw new Error(`${pic.id} is pinned but missing from levels.json`);
     continue;
   }
@@ -149,8 +237,9 @@ for (const pic of PICTURES) {
   const t0 = Date.now();
   let unsolved = 0;
   for (let t = 0; t < tries; t++) {
-    const columns = layout(pic.art, sp);
-    const base = { art: pic.art, columns, slots: sp.slots };
+    const columns = layout(pic, sp);
+    const locks = placeLocks(pic, sp.locks ?? 0, sp.tunnels);
+    const base = { art: pic.art, ...(pic.under ? { under: pic.under } : {}), columns, slots: sp.slots, ...(locks ? { locks } : {}) };
     checkLevel(base);
     const sol = solve(base, 120000);
     if (!sol || sol === 'limit') {
@@ -171,7 +260,7 @@ for (const pic of PICTURES) {
         score,
         rate,
         greedy,
-        lv: { id: pic.id, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), art: pic.art, slots: sp.slots, columns, par: sol.par, solution: sol.solution },
+        lv: { id: pic.id, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), ...base, par: sol.par, solution: sol.solution },
       };
     }
   }
@@ -187,11 +276,11 @@ const json =
   '[\n' +
   out
     .map((l) => {
-      const { columns, art, solution, ...rest } = l;
+      const { columns, art, under, locks, solution, ...rest } = l;
       const head = JSON.stringify(rest).slice(0, -1);
-      return `  ${head},\n    "art": ${JSON.stringify(art)},\n    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
+      return `  ${head},\n    "art": ${JSON.stringify(art)},\n${under ? `    "under": ${JSON.stringify(under)},\n` : ''}${locks ? `    "locks": ${JSON.stringify(locks)},\n` : ''}    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
     })
     .join(',\n') +
   '\n]\n';
-writeFileSync(file, json);
+writeFileSync(outFile, json);
 console.log(`wrote ${out.length} levels`);

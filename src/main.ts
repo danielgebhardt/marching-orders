@@ -1,11 +1,12 @@
 import { stars } from './core/game';
+import { OPEN_AFTER, SETS, SET_START, setOf } from './core/sets';
 import type { LevelDef } from './core/types';
 import { setSound, sfx, unlockAudio } from './game/audio';
 import { setSymbols, thumbnail } from './game/draw';
 import { LEVELS } from './game/levels';
 import { setHaptics } from './game/platform';
 import { PlayView } from './game/play';
-import { isOpen, loadSave, regrade, writeSave } from './game/save';
+import { clearedIn, isOpen, loadSave, regrade, setOpen, writeSave } from './game/save';
 
 const params = new URLSearchParams(location.search);
 const ALL = params.has('all') || location.hash === '#all';
@@ -86,7 +87,8 @@ function showTitle() {
   current = -1;
   if (!view?.demo) view = demoView();
   clearUI();
-  const next = LEVELS.findIndex((l) => !save.stars[l.id]);
+  const ids = LEVELS.map((l) => l.id);
+  const next = LEVELS.findIndex((l, i) => !save.stars[l.id] && isOpen(save, ids, i, ALL));
   const el = h(`
     <div class="screen" style="background:linear-gradient(rgba(40,24,12,0) 62%,rgba(40,24,12,0.6))">
       <div class="logo">Marching<br>Orders<small>an ant picnic puzzle</small></div>
@@ -111,30 +113,76 @@ function showTitle() {
   ui.append(el);
 }
 
-function showAlbum() {
+const setStars = (k: number) =>
+  LEVELS.slice(SET_START[k], SET_START[k] + SETS[k].count).reduce((a, l) => a + (save.stars[l.id] ?? 0), 0);
+
+function albumScreen(title: string, sub: string, back: () => void) {
   current = -1;
   if (!view?.demo) view = demoView();
   clearUI();
-  const total = LEVELS.reduce((a, l) => a + (save.stars[l.id] ?? 0), 0);
   const el = h(`
     <div class="screen" style="background:rgba(40,24,12,0.82)">
       <div class="album">
         <div class="row" style="justify-content:flex-start"><button class="chip" data-a="back" aria-label="Back">${ICON.back}</button></div>
-        <h1>Picnic album</h1>
-        <p class="sub">${total} of ${LEVELS.length * 3} stars</p>
-        <div class="grid"></div>
+        <h1>${esc(title)}</h1>
+        <p class="sub">${esc(sub)}</p>
+        <div class="list"></div>
       </div>
     </div>`);
-  const grid = el.querySelector('.grid')!;
+  el.querySelector('[data-a=back]')!.addEventListener('click', () => {
+    sfx.button();
+    back();
+  });
+  ui.append(el);
+  return el.querySelector('.list') as HTMLElement;
+}
+
+/** The album: one card per set. */
+function showAlbum() {
+  const total = LEVELS.reduce((a, l) => a + (save.stars[l.id] ?? 0), 0);
+  const list = albumScreen('Picnic album', `${total} of ${LEVELS.length * 3} stars`, showTitle);
   const ids = LEVELS.map((l) => l.id);
-  LEVELS.forEach((lv, i) => {
+  SETS.forEach((set, k) => {
+    const open = setOpen(save, ids, k, ALL);
+    const first = SET_START[k];
+    const cleared = clearedIn(save, ids, k);
+    const status = open
+      ? `${cleared} of ${set.count} cleared · <i>★</i> ${setStars(k)}/${set.count * 3}`
+      : `Clear ${OPEN_AFTER} in ${esc(SETS[k - 1].name)} to open (${clearedIn(save, ids, k - 1)}/${OPEN_AFTER})`;
+    const card = h(`<button class="setcard${open ? '' : ' locked'}" data-set="${set.id}" ${open ? '' : 'aria-disabled="true"'}>
+      <canvas></canvas>
+      <span class="txt"><b>${esc(set.name)}</b><span class="nums">Levels ${first + 1}–${first + set.count}</span>
+      <span class="bl">${esc(set.blurb)}</span><span class="pr">${status}</span></span></button>`);
+    const show = LEVELS[Math.min(first + 2, LEVELS.length - 1)];
+    if (show) thumbnail(card.querySelector('canvas')!, show.art, 110, show.under);
+    card.addEventListener('click', () => {
+      if (!open) {
+        sfx.nope();
+        return;
+      }
+      sfx.button();
+      showSet(k);
+    });
+    list.append(card);
+  });
+}
+
+/** One set's levels. */
+function showSet(k: number) {
+  const set = SETS[k];
+  const list = albumScreen(set.name, `${setStars(k)} of ${set.count * 3} stars · ${set.blurb}`, showAlbum);
+  const grid = h('<div class="grid"></div>');
+  list.append(grid);
+  const ids = LEVELS.map((l) => l.id);
+  for (let i = SET_START[k]; i < Math.min(SET_START[k] + set.count, LEVELS.length); i++) {
+    const lv = LEVELS[i];
     const open = isOpen(save, ids, i, ALL);
     const s = save.stars[lv.id] ?? 0;
     const card = h(`<button class="card${open ? '' : ' locked'}" ${open ? '' : 'aria-disabled="true"'}>
       <canvas></canvas><span class="no">${i + 1}</span>
       <span class="nm">${open ? esc(lv.name) : 'Locked'}</span>
       <span class="st">${starStr(s)}</span></button>`);
-    thumbnail(card.querySelector('canvas')!, lv.art, 150);
+    thumbnail(card.querySelector('canvas')!, lv.art, 150, lv.under);
     card.addEventListener('click', () => {
       if (!open) {
         sfx.nope();
@@ -144,12 +192,7 @@ function showAlbum() {
       startLevel(i);
     });
     grid.append(card);
-  });
-  el.querySelector('[data-a=back]')!.addEventListener('click', () => {
-    sfx.button();
-    showTitle();
-  });
-  ui.append(el);
+  }
 }
 
 function showSettings() {
@@ -194,7 +237,7 @@ function startLevel(i: number) {
   view.speed = SPEED * (fast ? 2.2 : 1);
   clearUI();
   const bar = h(`<div class="bar">
-    <button class="chip" data-a="back" aria-label="Back to album">${ICON.back}</button>
+    <button class="chip" data-a="back" aria-label="Back to levels">${ICON.back}</button>
     <div class="title"><b>${i + 1}. ${esc(lv.name)}</b><span data-k="taps"></span></div>
     <button class="chip" data-a="fast" aria-label="Fast ants" aria-pressed="${fast}">${ICON.fast}</button>
     <button class="chip" data-a="hint" aria-label="Hint">${ICON.hint}</button>
@@ -202,7 +245,7 @@ function startLevel(i: number) {
   </div>`);
   bar.querySelector('[data-a=back]')!.addEventListener('click', () => {
     sfx.button();
-    showAlbum();
+    showSet(setOf(i));
   });
   bar.querySelector('[data-a=retry]')!.addEventListener('click', () => {
     sfx.button();
@@ -247,7 +290,12 @@ function askHint() {
   worker?.terminate();
   worker = new Worker(new URL('./game/hint.worker.ts', import.meta.url), { type: 'module' });
   const asked = view;
+  // big plates can take a moment on a phone
+  const slow = setTimeout(() => {
+    if (worker && view === asked) flashTip('Thinking…');
+  }, 700);
   worker.onmessage = (e: MessageEvent<string | null>) => {
+    clearTimeout(slow);
     worker?.terminate();
     worker = null;
     if (view !== asked || view.game.busy) return;
@@ -308,10 +356,14 @@ function showWin() {
   const g = view.game;
   const s = stars(g.taps, lv.par, g.rescues + hintsUsed);
   const prev = save.stars[lv.id] ?? 0;
+  const ids = LEVELS.map((l) => l.id);
+  const wasOpen = SETS.map((_, k) => setOpen(save, ids, k, ALL));
   save.stars[lv.id] = Math.max(prev, s);
   save.best[lv.id] = Math.min(save.best[lv.id] ?? Infinity, g.taps);
   writeSave(save);
   const last = i === LEVELS.length - 1;
+  const opened = SETS.findIndex((_, k) => !wasOpen[k] && setOpen(save, ids, k, ALL));
+  const next = !last && isOpen(save, ids, i + 1, ALL) ? i + 1 : -1;
   const why =
     g.rescues + hintsUsed > 0
       ? `${[g.rescues ? `${g.rescues} spare chamber${g.rescues > 1 ? 's' : ''}` : '', hintsUsed ? `${hintsUsed} hint${hintsUsed > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')} used`
@@ -319,15 +371,22 @@ function showWin() {
         ? 'Perfect marching orders!'
         : `Par is ${lv.par} taps`;
   const el = dialog(
-    `<h2>${last ? 'Feast complete!' : 'Picnic raided!'}</h2>
+    `<h2>${last ? 'Feast complete!' : i === SET_START[setOf(i)] + SETS[setOf(i)].count - 1 ? 'Set complete!' : 'Picnic raided!'}</h2>
      <canvas class="pic"></canvas>
      <div class="stars">${[0, 1, 2].map((k) => (k < s ? `<i style="animation-delay:${0.2 + k * 0.18}s">★</i>` : '★')).join('')}</div>
      <div class="meta">${g.taps} taps · ${esc(why)}</div>
+     ${opened >= 0 ? `<div class="newset">New set open: <b>${esc(SETS[opened].name)}</b></div>` : ''}
      <div class="col">
-       ${last ? '' : '<button class="btn go" data-a="next">Next picnic</button>'}
-       <div class="row"><button class="btn small" data-a="again">Replay</button><button class="btn small" data-a="album">Album</button></div>
+       ${opened >= 0 ? `<button class="btn go" data-a="set">Play ${esc(SETS[opened].name)}</button>` : ''}
+       ${next >= 0 && opened < 0 ? '<button class="btn go" data-a="next">Next picnic</button>' : ''}
+       <div class="row">${next >= 0 && opened >= 0 ? '<button class="btn small" data-a="next">Next</button>' : ''}<button class="btn small" data-a="again">Replay</button><button class="btn small" data-a="album">Levels</button></div>
      </div>`,
-    { next: () => startLevel(i + 1), again: () => startLevel(i), album: () => showAlbum() },
+    {
+      next: () => startLevel(next),
+      set: () => startLevel(SET_START[opened]),
+      again: () => startLevel(i),
+      album: () => showSet(setOf(i)),
+    },
   );
   thumbnail(el.querySelector('canvas')!, lv.art, 132);
   for (let k = 0; k < s; k++) setTimeout(() => sfx.star(k), 250 + k * 180);

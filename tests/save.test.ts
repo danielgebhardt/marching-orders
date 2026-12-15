@@ -27,3 +27,25 @@ describe('regrade', () => {
     expect(isOpen(s, ['a', 'b', 'c'], 1)).toBe(true);
   });
 });
+
+describe('sets', () => {
+  const ids = Array.from({ length: 90 }, (_, i) => `l${i}`);
+  it('opens a set after five clears in the one before, each from its first level', () => {
+    const s = save({}, {});
+    expect(isOpen(s, ids, 0)).toBe(true);
+    expect(isOpen(s, ids, 1)).toBe(true);
+    expect(isOpen(s, ids, 2)).toBe(false);
+    expect(isOpen(s, ids, 30)).toBe(false);
+    for (const i of [0, 3, 6, 9]) s.stars[ids[i]] = 3;
+    expect(isOpen(s, ids, 11)).toBe(true);
+    expect(isOpen(s, ids, 12)).toBe(false);
+    expect(isOpen(s, ids, 30)).toBe(false);
+    s.stars[ids[27]] = 1;
+    expect(isOpen(s, ids, 29)).toBe(true);
+    expect(isOpen(s, ids, 30)).toBe(true);
+    expect(isOpen(s, ids, 31)).toBe(true);
+    expect(isOpen(s, ids, 32)).toBe(false);
+    expect(isOpen(s, ids, 60)).toBe(false);
+    expect(isOpen(s, ids, 75, true)).toBe(true);
+  });
+});
