@@ -56,7 +56,7 @@ const idle = async () => {
 
 // 1. jam + rescue
 {
-  const n = 4;
+  const n = LEVELS.findIndex((l) => l.id === 'melon') + 1;
   const seq = jamSequence(LEVELS[n - 1])!;
   check(!!seq, `found a jamming order for level ${n}: ${seq}`);
   await page.goto(`${url}?level=${n}&speed=8`);
@@ -76,7 +76,7 @@ const idle = async () => {
 
 // 2. hint
 {
-  await page.goto(`${url}?level=6`);
+  await page.goto(`${url}?level=${LEVELS.findIndex((l) => l.id === 'burger') + 1}`);
   await page.waitForFunction(() => (window as any).__mo?.view);
   await page.getByLabel('Hint').click();
   await page.waitForFunction(() => (window as any).__mo.view.hint, null, { timeout: 8000 });

@@ -23,10 +23,19 @@ and Android. Read `README.md` for the rules and commands.
   in play and can only differ in rare cases; the dead-end check is a soft hint,
   not a loss, for that reason.
 - After changing rules or pictures: `npx tsx scripts/generate.ts`, `npm test`,
-  `npm run build`, then `npx tsx e2e/play.ts 1-10` and `e2e/flows.ts` against
+  `npm run build`, then `npx tsx e2e/play.ts 1-30` and `e2e/flows.ts` against
   `npx vite preview --port 4173`.
 - Level ids are permanent (saves are keyed by id). Don't rename them.
 
 ## State
 - 10-level demo shipped. The user installed it on their iPhone (Home Screen web
-  app) and played all 10 levels with no issues.
+  app) and played all 10 levels with no issues; they said the difficulty felt right.
+- Then a 30-level first set ("Picnic") with a gradual ramp: the 10 demo levels
+  are pinned at 1, 4, 7, ..., 28 and 20 new ones fill the gaps (targets in
+  `scripts/generate.ts` interpolate between neighbours). All 30 are pinned in
+  `src/levels/levels.lock.json`. **Never change a pinned level**; add new levels
+  or sets after the existing ones so numbering and saves stay put.
+- Pictures whose colours are one dominant block come out too easy whatever the
+  squad split; interleave colours (stripes, checks, buried centres) to make a
+  picture harder. `scripts/measure.ts` prints the ramp, `scripts/artshot.ts`
+  renders a contact sheet of every picture.

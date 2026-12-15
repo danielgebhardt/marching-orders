@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkLevel } from '../src/core/board';
+import { levelHash } from '../src/core/levelhash';
+import lock from '../src/levels/levels.lock.json';
 import { Game } from '../src/core/game';
 import { solve } from '../src/core/solver';
 import type { LevelDef } from '../src/core/types';
@@ -9,9 +11,22 @@ import { PICTURES } from '../scripts/lib/art';
 const LEVELS = data as LevelDef[];
 
 describe('shipped levels', () => {
-  it('has the ten pictures, in order, with unique ids', () => {
+  it('has every picture, in order, with unique ids', () => {
     expect(LEVELS.map((l) => l.id)).toEqual(PICTURES.map((p) => p.id));
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
+  });
+
+  it('never changes a pinned (shipped) level', () => {
+    const pins = lock as Record<string, string>;
+    for (const [id, hash] of Object.entries(pins)) {
+      const lv = LEVELS.find((l) => l.id === id);
+      expect(lv, id).toBeDefined();
+      expect(levelHash(lv!), id).toBe(hash);
+    }
+  });
+
+  it('pins every shipped level', () => {
+    for (const lv of LEVELS) expect((lock as Record<string, string>)[lv.id], lv.id).toBeDefined();
   });
 
   for (const [i, lv] of LEVELS.entries()) {

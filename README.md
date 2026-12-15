@@ -49,7 +49,9 @@ npm install
 npm run dev          # local dev server (also on your LAN with --host)
 npm test             # rules, solver, and every shipped level
 npm run build        # dist/ is the deployable web app
-npx tsx scripts/generate.ts --tries 300   # regenerate src/levels/levels.json
+npx tsx scripts/generate.ts --tries 300   # generate levels that aren't pinned yet
+npx tsx scripts/freeze.ts '<id regex>'    # pin levels in src/levels/levels.lock.json
+npx tsx scripts/measure.ts                # difficulty numbers for every level
 npx tsx scripts/preview.ts                # print the pictures in a terminal
 npx tsx scripts/hint-check.ts             # how fast hints are along each solution
 ```
@@ -58,7 +60,7 @@ Browser checks (Playwright, iPhone 13 size, real touch taps), against
 `npx vite preview --port 4173`:
 
 ```bash
-npx tsx e2e/play.ts 1-10 [--shots]   # each level clears in exactly par
+npx tsx e2e/play.ts 1-30 [--shots]   # each level clears in exactly par
 npx tsx e2e/flows.ts                 # jam + rescue, hint, unlocking, saving
 npx tsx e2e/menus.ts                 # title and album screenshots
 ```
@@ -75,4 +77,17 @@ the one closest to that level's difficulty targets:
 - a **random** player's clear rate (how forgiving it is), and
 - a **greedy** player's clear rate: someone who always makes the obvious move
   (send a squad that will fill up, else re-send a resting one, else whatever
-  takes most). From level 7 on, the obvious play usually fails.
+  takes most). From about level 17 on, the obvious play often fails, and
+  from level 22 on it almost always does.
+
+The first set, **Picnic**, has 30 levels on a gradual ramp. The original
+10-level demo sits at levels 1, 4, 7, …, 28 unchanged, and the 20 new levels
+between them have targets interpolated from their neighbours. Levels 29–30 go
+a little past the old finale. New ideas arrive one at a time: two tunnels
+(3), resting (5), traffic jams (10), hints (11), three tunnels with two
+chambers (10+), hidden squads (22), four tunnels (26).
+
+Every shipped level is **pinned**: `src/levels/levels.lock.json` holds a hash of
+everything that decides how it plays, a test fails if one changes, and the
+generator skips pinned ids unless given `--force`. Names and tips aren't hashed
+and may change. Level ids are permanent, because saves are keyed by id.

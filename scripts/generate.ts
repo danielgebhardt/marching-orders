@@ -5,7 +5,10 @@
  * into tunnels, and keep the layout whose random-player clear rate is closest
  * to the level's target, among layouts the exact solver can clear.
  *
- *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--seed S]
+ *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--seed S] [--force]
+ *
+ * Levels pinned in src/levels/levels.lock.json (shipped ones) are kept as they
+ * are; only their name and tip follow scripts/lib/art.ts. --force re-rolls them.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { checkLevel, countColours, parseArt } from '../src/core/board';
@@ -28,6 +31,7 @@ interface Spec {
 }
 
 const SPECS: Record<string, Spec> = {
+  // pinned (shipped in the 10-level demo); kept for reference and re-rolls with --force
   heart: { tunnels: 1, slots: 5, lo: 10, hi: 14, hidden: 0, rate: 1, greedy: 1, extra: [0, 1] },
   mushroom: { tunnels: 2, slots: 4, lo: 4, hi: 8, hidden: 0, rate: 0.9, greedy: 1, extra: [1, 2] },
   strawberry: { tunnels: 2, slots: 3, lo: 4, hi: 10, hidden: 0, rate: 0.7, greedy: 1, extra: [1, 3] },
@@ -38,6 +42,27 @@ const SPECS: Record<string, Spec> = {
   cupcake: { tunnels: 3, slots: 2, lo: 3, hi: 9, hidden: 3, rate: 0.03, greedy: 0.25, extra: [2, 7] },
   sushi: { tunnels: 3, slots: 2, lo: 3, hi: 10, hidden: 4, rate: 0.02, greedy: 0.15, extra: [3, 8] },
   donut: { tunnels: 4, slots: 2, lo: 3, hi: 10, hidden: 6, rate: 0.01, greedy: 0.05, extra: [3, 9] },
+  // new in the 30-level set: targets interpolate between the pinned levels around them
+  cherries: { tunnels: 1, slots: 5, lo: 4, hi: 12, hidden: 0, rate: 1, greedy: 1, extra: [0, 1] },
+  lemon: { tunnels: 2, slots: 5, lo: 4, hi: 10, hidden: 0, rate: 1, greedy: 1, extra: [0, 1] },
+  egg: { tunnels: 2, slots: 4, lo: 4, hi: 10, hidden: 0, rate: 0.97, greedy: 1, extra: [1, 2] },
+  carrot: { tunnels: 2, slots: 4, lo: 3, hi: 8, hidden: 0, rate: 0.95, greedy: 1, extra: [1, 2] },
+  cookie: { tunnels: 2, slots: 3, lo: 3, hi: 9, hidden: 0, rate: 0.9, greedy: 1, extra: [1, 3] },
+  popsicle: { tunnels: 3, slots: 3, lo: 3, hi: 9, hidden: 0, rate: 0.75, greedy: 1, extra: [1, 3] },
+  toast: { tunnels: 3, slots: 3, lo: 4, hi: 10, hidden: 0, rate: 0.5, greedy: 1, extra: [1, 3] },
+  grapes: { tunnels: 3, slots: 2, lo: 4, hi: 12, hidden: 0, rate: 0.4, greedy: 1, extra: [1, 3] },
+  cheese: { tunnels: 3, slots: 2, lo: 4, hi: 12, hidden: 0, rate: 0.2, greedy: 1, extra: [2, 4] },
+  hotdog: { tunnels: 3, slots: 2, lo: 4, hi: 12, hidden: 0, rate: 0.12, greedy: 1, extra: [2, 4] },
+  avocado: { tunnels: 3, slots: 2, lo: 3, hi: 10, hidden: 0, rate: 0.08, greedy: 0.85, extra: [2, 5] },
+  taco: { tunnels: 3, slots: 2, lo: 3, hi: 10, hidden: 0, rate: 0.08, greedy: 0.7, extra: [2, 5] },
+  sandwich: { tunnels: 3, slots: 2, lo: 3, hi: 11, hidden: 0, rate: 0.08, greedy: 0.4, extra: [2, 5] },
+  cake: { tunnels: 3, slots: 2, lo: 3, hi: 10, hidden: 0, rate: 0.06, greedy: 0.25, extra: [2, 6] },
+  pineapple: { tunnels: 3, slots: 2, lo: 3, hi: 8, hidden: 3, rate: 0.05, greedy: 0.2, extra: [2, 6] },
+  lollipop: { tunnels: 3, slots: 2, lo: 3, hi: 10, hidden: 4, rate: 0.03, greedy: 0.15, extra: [3, 7] },
+  sundae: { tunnels: 4, slots: 2, lo: 3, hi: 10, hidden: 5, rate: 0.02, greedy: 0.12, extra: [3, 8] },
+  tart: { tunnels: 4, slots: 2, lo: 3, hi: 9, hidden: 5, rate: 0.01, greedy: 0.1, extra: [3, 8] },
+  basket: { tunnels: 4, slots: 2, lo: 3, hi: 10, hidden: 6, rate: 0, greedy: 0.05, extra: [4, 9] },
+  bento: { tunnels: 4, slots: 2, lo: 3, hi: 11, hidden: 7, rate: 0, greedy: 0.02, extra: [4, 10] },
 };
 
 const args = process.argv.slice(2);
@@ -46,6 +71,13 @@ const opt = (k: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const only = opt('--only') ? new RegExp(opt('--only')!) : null;
+const force = args.includes('--force');
+let lock: Record<string, string> = {};
+try {
+  lock = JSON.parse(readFileSync(new URL('../src/levels/levels.lock.json', import.meta.url), 'utf8'));
+} catch {
+  /* nothing pinned */
+}
 const tries = Number(opt('--tries') ?? 300);
 let seed = Number(opt('--seed') ?? 7);
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
@@ -105,8 +137,12 @@ const out: LevelDef[] = [];
 for (const pic of PICTURES) {
   const sp = SPECS[pic.id];
   const old = existing.find((l) => l.id === pic.id);
-  if (only && !only.test(pic.id)) {
-    if (old) out.push({ ...old, name: pic.name, tip: pic.tip, art: pic.art });
+  if (!sp) throw new Error(`${pic.id}: no spec`);
+  if ((only && !only.test(pic.id)) || (lock[pic.id] && !force)) {
+    if (old) {
+      const { tip: _t, ...keep } = old;
+      out.push({ ...keep, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), art: pic.art });
+    } else if (lock[pic.id]) throw new Error(`${pic.id} is pinned but missing from levels.json`);
     continue;
   }
   let best: { lv: LevelDef; score: number; rate: number; greedy: number } | null = null;
@@ -116,7 +152,7 @@ for (const pic of PICTURES) {
     const columns = layout(pic.art, sp);
     const base = { art: pic.art, columns, slots: sp.slots };
     checkLevel(base);
-    const sol = solve(base, 60000);
+    const sol = solve(base, 120000);
     if (!sol || sol === 'limit') {
       unsolved++;
       continue;

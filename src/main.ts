@@ -72,7 +72,7 @@ function clearUI() {
 }
 
 function demoView() {
-  const lv = LEVELS[LEVELS.length - 1];
+  const lv = LEVELS.find((l) => l.id === 'burger') ?? LEVELS[0];
   view?.dispose();
   const v = new PlayView(canvas, lv);
   v.demo = true;

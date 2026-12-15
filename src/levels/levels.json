@@ -1,12 +1,27 @@
 [
-  {"id":"heart","name":"Candy Heart","tip":"Tap a squad to send it marching. Ants carry off crumbs of their own colour.","slots":5,"par":3,
+  {"id":"heart","name":"Candy Heart","slots":5,"par":3,"tip":"Tap a squad to send it marching. Ants carry off crumbs of their own colour.",
     "art": [".RR.RR.","RKRRRRR","RKRRRRR",".RRRRR.","..RRR..","...R..."],
     "columns": [
       [{"c":0,"n":11},{"c":0,"n":14},{"c":6,"n":2}]
     ],
     "solution": ["t0","t0","t0"]
   },
-  {"id":"mushroom","name":"Toadstool","tip":"Ants only see the first crumb in each row and column. Work from the outside in.","slots":4,"par":7,
+  {"id":"cherries","name":"Cherries","slots":5,"par":6,"tip":"The number on a squad is how many crumbs it will carry.",
+    "art": ["....GG.","...NG..","..N.N..",".N...N.","RRR.RRR","RKR.RKR","RRR.RRR"],
+    "columns": [
+      [{"c":0,"n":10},{"c":0,"n":6},{"c":6,"n":2},{"c":3,"n":3},{"c":8,"n":5}]
+    ],
+    "solution": ["t0","t0","t0","t0","t0","r0:1"]
+  },
+  {"id":"lemon","name":"Lemon Slice","slots":5,"par":5,"tip":"Two tunnels: you pick which squad goes next.",
+    "art": ["..YYY..",".YWYWY.","YWYYYWY","YYYWYYY","YWYYYWY",".YWYWY.","..YYY.."],
+    "columns": [
+      [{"c":2,"n":8},{"c":2,"n":8}],
+      [{"c":2,"n":8},{"c":2,"n":4},{"c":7,"n":9}]
+    ],
+    "solution": ["t0","t1","t1","t1","t0"]
+  },
+  {"id":"mushroom","name":"Toadstool","slots":4,"par":7,"tip":"Ants only see the first crumb in each row and column. Work from the outside in.",
     "art": ["..RRR..",".RRWRR.","RWRRRWR","RRRRRRR","..WWW..","..WWW..",".GGGGG."],
     "columns": [
       [{"c":7,"n":4},{"c":0,"n":5},{"c":3,"n":5}],
@@ -14,7 +29,23 @@
     ],
     "solution": ["t0","t0","t0","t1","t1","t1","r7:2"]
   },
-  {"id":"strawberry","name":"Strawberry","tip":"Squads that come home hungry rest in a chamber. Tap them to go again.","slots":3,"par":7,
+  {"id":"egg","name":"Fried Egg","slots":4,"par":6,"tip":"Squads that come home hungry rest in a chamber. Tap them to go again.",
+    "art": ["..WWWW..",".WWWWWW.","WWWYYWWW","WWYYYYWW","WWWYYWWW",".WWWWWW.","..WWW..."],
+    "columns": [
+      [{"c":7,"n":7},{"c":7,"n":9},{"c":7,"n":9}],
+      [{"c":2,"n":8},{"c":7,"n":10}]
+    ],
+    "solution": ["t0","t0","t0","t1","t1","r2:2"]
+  },
+  {"id":"carrot","name":"Carrot","slots":4,"par":5,
+    "art": ["..G.G.","..GGG.","...G..",".OOOO.",".YOOO.",".OOOO.","..YOO.","..OO..","..O..."],
+    "columns": [
+      [{"c":1,"n":8},{"c":3,"n":6}],
+      [{"c":1,"n":4},{"c":1,"n":4},{"c":2,"n":2}]
+    ],
+    "solution": ["t0","t0","t1","t1","t1"]
+  },
+  {"id":"strawberry","name":"Strawberry","slots":3,"par":7,"tip":"Plan ahead: send squads whose crumbs are in sight.",
     "art": ["..G..G..","...GG...",".RRGGRR.","RRYRRRYR","RRRRYRRR",".RYRRRR.","..RRRY..","...RR..."],
     "columns": [
       [{"c":0,"n":7},{"c":0,"n":6},{"c":3,"n":6}],
@@ -22,7 +53,24 @@
     ],
     "solution": ["t0","t0","t1","t1","t0","t1","r2:2"]
   },
-  {"id":"melon","name":"Melon Slice","tip":"A hungry squad that finds every chamber full causes a traffic jam!","slots":2,"par":7,
+  {"id":"cookie","name":"Choc Chip Cookie","slots":3,"par":9,
+    "art": ["..NNNN..",".NOOOON.","NODOOODN","NOOODOON","NODOOOON","NOOOODON",".NODOON.","..NNNN.."],
+    "columns": [
+      [{"c":8,"n":6},{"c":8,"n":5},{"c":8,"n":9},{"c":1,"n":9}],
+      [{"c":9,"n":6},{"c":1,"n":7},{"c":1,"n":5},{"c":1,"n":5}]
+    ],
+    "solution": ["t0","t0","t0","t0","t1","t1","t1","t1","r9:2"]
+  },
+  {"id":"popsicle","name":"Popsicle","slots":3,"par":11,
+    "art": [".KKKK.","KKKKKK","KWKKKK","RRRRRR","RWRRRR","YYYYYY","YYYYYY",".YYYY.","..NN..","..NN.."],
+    "columns": [
+      [{"c":2,"n":9},{"c":0,"n":6},{"c":8,"n":4}],
+      [{"c":7,"n":2},{"c":2,"n":7},{"c":6,"n":3}],
+      [{"c":0,"n":5},{"c":6,"n":3},{"c":6,"n":9}]
+    ],
+    "solution": ["t2","t2","t1","t1","r0:1","t2","t1","t0","t0","t0","r2:2"]
+  },
+  {"id":"melon","name":"Melon Slice","slots":2,"par":7,"tip":"A hungry squad that finds every chamber full causes a traffic jam!",
     "art": ["RRRRRRRRRR","RRDRRRRDRR","WRRRRDRRRW","GWRRRRRRWG",".GWWRRWWG.","..GGWWGG..","....GG...."],
     "columns": [
       [{"c":7,"n":10},{"c":0,"n":10}],
@@ -31,7 +79,25 @@
     ],
     "solution": ["t1","t1","t0","t2","t2","t0","r9:1"]
   },
-  {"id":"icecream","name":"Ice Cream","tip":"Send several squads at once if you like. The leader picks first.","slots":2,"par":8,
+  {"id":"toast","name":"Egg on Toast","slots":3,"par":13,"tip":"Stuck? The bulb shows a good next move, for a star.",
+    "art": [".NNNNNNN.","NOOOOOOON","NOWWWWWON","NOWWYWWON","NOWYYYWON","NOWWYWWON","NOWWWWWON","NOOOOOOON","NNNNNNNNN"],
+    "columns": [
+      [{"c":1,"n":9},{"c":2,"n":5},{"c":1,"n":6},{"c":8,"n":4}],
+      [{"c":7,"n":8},{"c":8,"n":6},{"c":8,"n":8},{"c":1,"n":9}],
+      [{"c":8,"n":6},{"c":7,"n":4},{"c":8,"n":6},{"c":7,"n":8}]
+    ],
+    "solution": ["t2","t1","t1","t0","t1","r7:8","t2","t0","t0","t0","t2","t1","t2"]
+  },
+  {"id":"grapes","name":"Grapes","slots":2,"par":8,
+    "art": ["..N.GGG.","..NGGGG.",".PBGGPB.","PBPPBPBP","BPBPPBPP","PPBPBPBP",".BPPBPB.","..PBPP..","...BP..."],
+    "columns": [
+      [{"c":8,"n":2},{"c":5,"n":12}],
+      [{"c":4,"n":8},{"c":5,"n":12}],
+      [{"c":4,"n":8},{"c":3,"n":9}]
+    ],
+    "solution": ["t0","t0","t1","t1","t2","r5:4","t2","r4:1"]
+  },
+  {"id":"icecream","name":"Ice Cream","slots":2,"par":8,"tip":"Send several squads at once if you like. The leader picks first.",
     "art": ["....RR..","...R....","..KKKK..",".KKWKKK.","KKWKKKKK",".KKKKKK.",".ONONON.","..NONO..","..ONON..","...NO...","....N..."],
     "columns": [
       [{"c":7,"n":2},{"c":0,"n":3}],
@@ -40,7 +106,25 @@
     ],
     "solution": ["t1","t1","t0","t0","t2","r1:4","t2","r8:1"]
   },
-  {"id":"burger","name":"Big Burger","tip":"Only two chambers. Send squads that can reach their crumbs.","slots":2,"par":15,
+  {"id":"cheese","name":"Cheese Wedge","slots":2,"par":12,
+    "art": ["......YYYY","...YYOYYOY","YYOYYYWYYY","YWYYOYYYOY","YYYOYYWYYY","YOYYYWYYOY","RRNRRNRRNR","RRRRRRRRRR"],
+    "columns": [
+      [{"c":2,"n":8},{"c":2,"n":10},{"c":0,"n":5}],
+      [{"c":2,"n":12},{"c":8,"n":3},{"c":2,"n":5}],
+      [{"c":1,"n":8},{"c":7,"n":4},{"c":2,"n":4},{"c":0,"n":12}]
+    ],
+    "solution": ["t0","t0","t0","t1","t2","r2:5","t1","t1","t2","t2","t2","r8:2"]
+  },
+  {"id":"hotdog","name":"Hot Dog","slots":2,"par":9,
+    "art": ["..OOOOOOO..",".ORRRRRRRO.","RRYRRYRRYRR","RRRYRRYRRYR",".ORRRRRRRO.","..OOOOOOO.."],
+    "columns": [
+      [{"c":0,"n":12},{"c":1,"n":6}],
+      [{"c":2,"n":6},{"c":0,"n":7}],
+      [{"c":0,"n":7},{"c":0,"n":4},{"c":1,"n":12}]
+    ],
+    "solution": ["t0","t0","t2","t2","t1","t1","t2","r0:1","r0:6"]
+  },
+  {"id":"burger","name":"Big Burger","slots":2,"par":15,"tip":"Big squads may need more than one lap. Keep a chamber free for them.",
     "art": ["...OOOOOO...","..OOWOOOWO..",".OWOOOWOOOO.",".OOOOOOOOWO.","GGGGGGGGGGGG",".RRRRRRRRRR.","YYYYYYYYYYYY",".DDDDDDDDDD.",".DDDDDDDDDD.",".OOOOOOOOOO.","..OOOOOOOO.."],
     "columns": [
       [{"c":1,"n":14},{"c":1,"n":4},{"c":1,"n":9},{"c":7,"n":5}],
@@ -48,6 +132,24 @@
       [{"c":3,"n":12},{"c":9,"n":11},{"c":9,"n":9},{"c":1,"n":11}]
     ],
     "solution": ["t2","t0","t2","t0","t0","t2","t2","t0","t1","r9:5","t1","t1","t1","r0:7","r3:9"]
+  },
+  {"id":"avocado","name":"Avocado","slots":2,"par":11,
+    "art": ["...GG...","..GYYG..",".GYYYYG.",".GYYYYG.","GYYNNYYG","GYNNNNYG","GYNNNNYG","GYYNNYYG",".GYYYYG.","..GGGG.."],
+    "columns": [
+      [{"c":8,"n":4},{"c":3,"n":7},{"c":2,"n":10}],
+      [{"c":2,"n":7},{"c":8,"n":8},{"c":3,"n":6}],
+      [{"c":2,"n":4},{"c":2,"n":5},{"c":3,"n":9}]
+    ],
+    "solution": ["t0","t0","t1","r8:4","t1","t1","t2","t2","t2","t0","r8:3"]
+  },
+  {"id":"taco","name":"Taco","slots":2,"par":13,
+    "art": ["Y.G.R.N.G.Y","YGRNGRNGRGY","YNGRNGRNGRY","YRNGRNGRNGY","YYYYYYYYYYY",".YYYYYYYYY.","..YYYYYYY.."],
+    "columns": [
+      [{"c":2,"n":5},{"c":2,"n":4},{"c":2,"n":3}],
+      [{"c":0,"n":10},{"c":3,"n":9},{"c":2,"n":9}],
+      [{"c":8,"n":9},{"c":2,"n":4},{"c":3,"n":3},{"c":2,"n":10}]
+    ],
+    "solution": ["t0","t0","t0","t1","t1","t1","r3:1","t2","t2","r0:7","t2","t2","r8:2"]
   },
   {"id":"pizza","name":"Pizza Slice","slots":2,"par":13,
     "art": ["NNNNNNNNNNN","NOOOOOOOOON",".YYRRYYYRY.",".YRRRYGYYY.","..YRYYYRR..","..YGYYRRR..","...YYRYY...","...YYYGY...","....RYY....","....YYY....",".....Y....."],
@@ -58,7 +160,25 @@
     ],
     "solution": ["t2","t2","t2","t0","t0","t2","t1","t1","t0","t1","t1","r0:4","r1:9"]
   },
-  {"id":"cupcake","name":"Cupcake","tip":"Squads marked ? stay a surprise until they reach the front.","slots":2,"par":15,
+  {"id":"sandwich","name":"Sandwich","slots":2,"par":12,
+    "art": [".OOOOOOOOO.","OWWWWWWWWWO","GGGGGGGGGGG","KKKKKKKKKKK","YYYYYYYYYYY","RRRRRRRRRRR","OWWWWWWWWWO",".OOOOOOOOO."],
+    "columns": [
+      [{"c":3,"n":11},{"c":7,"n":8},{"c":6,"n":11}],
+      [{"c":7,"n":6},{"c":1,"n":9},{"c":1,"n":9},{"c":1,"n":4}],
+      [{"c":7,"n":4},{"c":2,"n":11},{"c":0,"n":11}]
+    ],
+    "solution": ["t1","t1","t1","t1","t2","r7:6","t0","t0","r3:4","t0","t2","t2"]
+  },
+  {"id":"cake","name":"Layer Cake","slots":2,"par":15,
+    "art": [".R..P..R..","KKKKKKKKKK","KNNNNNNNNK","KWWRWWPWWK","KNNNNNNNNK","KWWPWWRWWK","KNNNNNNNNK","KKKKKKKKKK"],
+    "columns": [
+      [{"c":7,"n":3},{"c":6,"n":10},{"c":6,"n":4},{"c":6,"n":10},{"c":6,"n":3}],
+      [{"c":5,"n":3},{"c":8,"n":5},{"c":8,"n":7},{"c":0,"n":4}],
+      [{"c":7,"n":9},{"c":8,"n":9},{"c":6,"n":3},{"c":8,"n":3}]
+    ],
+    "solution": ["t0","t0","t0","t0","t0","r7:3","t2","t1","t1","t1","t1","t2","t2","t2","r7:6"]
+  },
+  {"id":"cupcake","name":"Cupcake","slots":2,"par":15,"tip":"Squads marked ? stay a surprise until they reach the front.",
     "art": ["....RR....",".....R....","...KKKK...","..KYKKBK..",".KBKKKKYK.",".KKKYKKKK.","KKYKKKBKKK",".PWPWPWPW.",".PWPWPWPW.","..PWPWPW..","..PWPWPW.."],
     "columns": [
       [{"c":7,"n":7},{"c":5,"n":6},{"c":6,"n":3},{"c":7,"n":7,"hidden":true}],
@@ -66,6 +186,24 @@
       [{"c":2,"n":4},{"c":6,"n":3},{"c":6,"n":5,"hidden":true},{"c":5,"n":8},{"c":6,"n":4}]
     ],
     "solution": ["t1","t1","t1","t2","t1","t2","t2","r2:2","r4:3","t0","t0","t0","t2","t0","t2"]
+  },
+  {"id":"pineapple","name":"Pineapple","slots":2,"par":18,
+    "art": ["..G..G..G.","..GG.G.GG.","...GGGGG..","....GGG...","...YOYOY..","..YONYONY.",".YONYONYOY","YONYONYONY","ONYONYONYO","YONYONYONY",".YONYONYO.","..YONYOY..","...OYNY..."],
+    "columns": [
+      [{"c":1,"n":4},{"c":8,"n":5},{"c":8,"n":5,"hidden":true},{"c":2,"n":7,"hidden":true},{"c":3,"n":3},{"c":2,"n":7}],
+      [{"c":1,"n":3},{"c":3,"n":7},{"c":2,"n":3},{"c":2,"n":5,"hidden":true},{"c":3,"n":6}],
+      [{"c":8,"n":7},{"c":1,"n":3},{"c":1,"n":7},{"c":1,"n":6},{"c":2,"n":7}]
+    ],
+    "solution": ["t1","t1","t1","t1","t0","t0","t1","t0","t0","t0","t0","r8:4","t2","t2","t2","t2","r8:7","t2"]
+  },
+  {"id":"lollipop","name":"Lollipop","slots":2,"par":16,
+    "art": ["..KKKWW..",".KWWRRRK.","KWRRYYRWW","WRYYBBYRK","WRYBBBYRK","KRYYBYYWK","KWRRYRRWK",".KKWWRRK.","..KKKWK..","....N....","....N...."],
+    "columns": [
+      [{"c":0,"n":6},{"c":7,"n":5},{"c":7,"n":10},{"c":6,"n":8,"hidden":true}],
+      [{"c":4,"n":6},{"c":2,"n":9},{"c":8,"n":2,"hidden":true},{"c":0,"n":6}],
+      [{"c":6,"n":5},{"c":0,"n":5,"hidden":true},{"c":2,"n":3},{"c":6,"n":6,"hidden":true}]
+    ],
+    "solution": ["t0","t0","t0","t0","t2","t2","t2","t2","r7:8","t1","r0:6","t1","t1","t1","r2:2","r4:4"]
   },
   {"id":"sushi","name":"Sushi Roll","slots":2,"par":18,
     "art": ["..DDDDDD..",".DDWWWWDD.","DDWWWWWWDD","DWWWOOWWWD","DWWOOGOWWD","DWWOGOOWWD","DWWWOOWWWD","DDWWWWWWDD",".DDWWWWDD.","..DDDDDD.."],
@@ -76,7 +214,27 @@
     ],
     "solution": ["t2","t2","t2","t2","t1","r7:5","t1","t1","t1","t0","t0","t1","r1:9","r3:2","r1:3","t0","t0","t0"]
   },
-  {"id":"donut","name":"Sprinkle Donut","tip":"The final feast. The sprinkles hide deep in the icing.","slots":2,"par":20,
+  {"id":"sundae","name":"Sundae","slots":2,"par":13,
+    "art": ["....RR....",".....R....","..WWWWWW..",".WWNWWWNW.",".NNWNNWNN.","BKKKKKKKKB","BKWKKKKWKB",".BYYYYYYB.","..BBBBBB..","...BBBB...","..BBBBBB.."],
+    "columns": [
+      [{"c":6,"n":9},{"c":4,"n":6,"hidden":true},{"c":4,"n":10,"hidden":true}],
+      [{"c":8,"n":8},{"c":4,"n":3,"hidden":true}],
+      [{"c":4,"n":3},{"c":6,"n":5},{"c":7,"n":9,"hidden":true}],
+      [{"c":2,"n":6},{"c":7,"n":7},{"c":0,"n":3,"hidden":true}]
+    ],
+    "solution": ["t0","t0","t0","t2","t1","t1","t3","t3","t3","r6:9","t2","r8:6","t2"]
+  },
+  {"id":"tart","name":"Fruit Tart","slots":2,"par":22,
+    "art": ["...OOOOO...","..OYRYBYO..",".OYBYGYRYO.","OYRYGRGYBYO","OYGYBYRYGYO","OYRBYPYBRYO","OYGYRYGYRYO","OYBYGRBYGYO",".OYRYBYGYO.","..OYGYRYO..","...OOOOO..."],
+    "columns": [
+      [{"c":3,"n":8},{"c":1,"n":4},{"c":0,"n":9,"hidden":true},{"c":1,"n":9}],
+      [{"c":2,"n":7},{"c":1,"n":7,"hidden":true},{"c":2,"n":3},{"c":2,"n":7}],
+      [{"c":0,"n":3},{"c":1,"n":8},{"c":5,"n":1},{"c":2,"n":8}],
+      [{"c":3,"n":3},{"c":4,"n":9,"hidden":true},{"c":2,"n":4,"hidden":true},{"c":2,"n":7,"hidden":true}]
+    ],
+    "solution": ["t1","t1","t2","t2","r2:7","t3","t3","t3","r0:2","t0","t3","t0","t1","t2","r4:7","r3:6","t1","t0","t0","t2","r3:3","r4:1"]
+  },
+  {"id":"donut","name":"Sprinkle Donut","slots":2,"par":20,"tip":"The sprinkles hide deep in the icing.",
     "art": ["...NNNNN...","..NKKKKKN..",".NKYKKBKKN.","NKKKWKKKGKN","NKBKK.KKKKN","NKKG...YKKN","NKKKK.KWKKN","NKYKKKKKBKN",".NKKBKGKKN.","..NKKKKKN..","...NNNNN..."],
     "columns": [
       [{"c":6,"n":9},{"c":7,"n":2,"hidden":true},{"c":4,"n":4,"hidden":true},{"c":8,"n":9}],
@@ -85,5 +243,25 @@
       [{"c":8,"n":3},{"c":8,"n":3,"hidden":true},{"c":6,"n":3,"hidden":true},{"c":6,"n":4}]
     ],
     "solution": ["t3","t3","t2","r6:2","t2","t2","t2","t0","r6:6","t3","t0","t0","t0","t1","t1","t1","t1","t3","r3:2","r4:1"]
+  },
+  {"id":"basket","name":"Picnic Basket","slots":2,"par":17,
+    "art": ["...NNNNNN...","..N......N..",".N........N.","NRWRWRWRWRWN","NWRWRWRWRWRN","NNNNNNNNNNNN","NONONONONONO","ONONONONONON","NONONONONONO","ONONONONONON",".NNNNNNNNNN."],
+    "columns": [
+      [{"c":0,"n":10},{"c":8,"n":7,"hidden":true},{"c":8,"n":6}],
+      [{"c":8,"n":7},{"c":7,"n":10,"hidden":true},{"c":8,"n":7},{"c":8,"n":10}],
+      [{"c":1,"n":8},{"c":1,"n":10,"hidden":true},{"c":8,"n":8,"hidden":true},{"c":8,"n":4}],
+      [{"c":1,"n":6},{"c":8,"n":5,"hidden":true},{"c":8,"n":6,"hidden":true}]
+    ],
+    "solution": ["t1","t1","t1","t1","t3","t3","t3","t2","t0","t0","r7:10","r0:5","t0","t2","t2","t2","r1:2"]
+  },
+  {"id":"bento","name":"Bento Box","slots":2,"par":26,"tip":"The final feast. Everything is boxed in.",
+    "art": ["DDDDDDDDDDDD","DWWWWNOOOOOD","DWDWWNOWOOOD","DWWWWNOOOWOD","DWWDWNOOOOOD","DNNNNNNNNNND","DGGGRNYYYYYD","DGGRRNYWYYYD","DGGGGNYYYYYD","DRRGGNYYYWYD","DGRGGNYYYYYD","DDDDDDDDDDDD"],
+    "columns": [
+      [{"c":1,"n":8},{"c":2,"n":10},{"c":8,"n":9,"hidden":true},{"c":9,"n":4},{"c":7,"n":11}],
+      [{"c":2,"n":10},{"c":9,"n":7},{"c":3,"n":5,"hidden":true},{"c":8,"n":10,"hidden":true}],
+      [{"c":9,"n":9},{"c":9,"n":9,"hidden":true},{"c":2,"n":3,"hidden":true},{"c":7,"n":7,"hidden":true},{"c":9,"n":11}],
+      [{"c":1,"n":10},{"c":3,"n":9},{"c":0,"n":6,"hidden":true},{"c":9,"n":3},{"c":9,"n":3}]
+    ],
+    "solution": ["t2","t3","t3","r3:6","t2","r3:4","t3","t3","t3","t2","t2","t2","r0:1","t1","t1","t0","t1","t1","t0","r2:5","t0","t0","r8:3","t0","r1:10","r7:1"]
   }
 ]
