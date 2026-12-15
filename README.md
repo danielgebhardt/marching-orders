@@ -1,5 +1,7 @@
 # Marching Orders
 
+**Play: https://danielgebhardt.github.io/marching-orders/**
+
 An original ant-picnic puzzle for phones, in the same family as conveyor
 colour-sort games. It's a browser game that installs to the Home Screen on
 iPhone/iPad (Safari: Share, then **Add to Home Screen**) and Android (Chrome:

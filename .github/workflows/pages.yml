@@ -1,7 +1,5 @@
-# Ready for when Marching Orders lives in its own repository (this file does
-# nothing while it sits in a sub-folder of another repo). Every push runs
-# the tests and the build; pushes to main deploy dist/ to GitHub Pages.
-# One-time setup: Settings > Pages > Source: GitHub Actions.
+# Every push runs the tests and the build; pushes to main deploy dist/ to
+# GitHub Pages (Settings > Pages > Source: GitHub Actions).
 name: Test and deploy web app
 
 on:
