@@ -2,11 +2,11 @@
  * The play field: lawn, plate, trail and the anthill below ground. Owns a
  * Game, steps it on a fixed clock and animates everything in between.
  */
-import { EMPTY, type Geometry, firstVisible } from '../core/board';
+import { EMPTY, type Geometry, firstVisible, topOf, underOf } from '../core/board';
 import { Game, type GameEvent, type Runner } from '../core/game';
 import type { LevelDef } from '../core/types';
 import { sfx as SFX } from './audio';
-import { type Ctx, INK, crumb, daisy, drawAnt, drawCrumb, rrect, seeded } from './draw';
+import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawKey, drawPadlock, rrect, seeded } from './draw';
 import { haptic as HAPTIC, readInsets } from './platform';
 
 const STEP = 0.085; // seconds per station
@@ -98,6 +98,9 @@ export class PlayView {
   private flights: Flight[] = [];
   private sparks: Spark[] = [];
   private shift: number[];
+  /** When each tunnel's padlock opened (or was poked while shut), for animation. */
+  private unlockAt: number[] = [];
+  private pokeAt: number[] = [];
   private acc = 0;
   private now = 0;
   private shake = 0;
@@ -258,6 +261,10 @@ export class PlayView {
     const r = this.game.sendTunnel(i);
     if (!r) {
       this.sfx.nope();
+      if (this.game.locked(i)) {
+        this.pokeAt[i] = this.now;
+        this.haptic.warn();
+      }
       return false;
     }
     this.shift[i] = 1;
@@ -328,6 +335,8 @@ export class PlayView {
   restart() {
     this.game = new Game(this.level, WALK_STEPS);
     this.shift = this.level.columns.map(() => 0);
+    this.unlockAt = [];
+    this.pokeAt = [];
     this.vis.clear();
     this.leaving = [];
     this.flights = [];
@@ -399,6 +408,15 @@ export class PlayView {
           this.later(700, () => this.hooks.onJam?.());
           break;
         }
+        case 'unlock': {
+          this.unlockAt[e.tunnel] = this.now;
+          const p = this.lockPt(e.tunnel);
+          const k = this.game.locks.findIndex((l) => l.t === e.tunnel);
+          this.burst(p, METALS[k % METALS.length].base, 14);
+          this.sfx.unlock();
+          this.haptic.take();
+          break;
+        }
         case 'stuck':
           this.later(500, () => this.hooks.onStuck?.());
           break;
@@ -462,6 +480,7 @@ export class PlayView {
     this.drawSight();
     this.drawCrumbs();
     this.drawNest();
+    this.drawLocks();
     this.drawSlots();
     this.drawRunners();
     this.drawFlights();
@@ -656,7 +675,7 @@ export class PlayView {
       rrect(ctx, x0, y0, x1 - x0, y1 - y0, cs * 0.3);
       ctx.fill();
       ctx.globalAlpha = 1;
-      if (i >= 0 && this.game.cells[i] === r.c) {
+      if (i >= 0 && topOf(this.game.cells[i]) === r.c) {
         ctx.strokeStyle = col.light;
         ctx.lineWidth = 3;
         rrect(ctx, far.x - cs * 0.5, far.y - cs * 0.5, cs, cs, cs * 0.25);
@@ -672,8 +691,44 @@ export class PlayView {
     for (let i = 0; i < cells.length; i++) {
       if (cells[i] === EMPTY) continue;
       const p = this.cellPt(i);
-      drawCrumb(ctx, p.x - cs / 2, p.y - cs / 2, cs, crumb(cells[i]));
+      const u = underOf(cells[i]);
+      drawCrumb(ctx, p.x - cs / 2, p.y - cs / 2, cs, crumb(topOf(cells[i])), 1, u === EMPTY ? undefined : crumb(u));
     }
+    // keys sit on top of their crumbs and glint now and then
+    this.game.locks.forEach((l, k) => {
+      if (cells[l.cell] === EMPTY) return;
+      const p = this.cellPt(l.cell);
+      const bob = Math.sin(this.now * 2.2 + k * 2) * cs * 0.03;
+      drawKey(ctx, p.x, p.y - cs * 0.04 + bob, cs * 0.62, k);
+    });
+  }
+
+  /** Where a tunnel's padlock hangs: over its front squad. */
+  private lockPt(i: number): Pt {
+    const p = this.tunnelSlotPt(i, 0);
+    return { x: p.x, y: p.y - this.L.nestAnt * 0.05 };
+  }
+
+  private drawLocks() {
+    const { ctx, L } = this;
+    this.game.locks.forEach((l, k) => {
+      const t = l.t;
+      const p = this.lockPt(t);
+      const s = Math.min(L.nestAnt * 0.75, L.tunnels[t].w * 0.62);
+      const opened = this.unlockAt[t];
+      if (opened === undefined) {
+        if (!this.game.locked(t)) return; // opened without animation (e.g. after a restart)
+        const poke = this.pokeAt[t] !== undefined ? Math.max(0, 1 - (this.now - this.pokeAt[t]) / 0.4) : 0;
+        const dx = Math.sin(this.now * 50) * 4 * poke;
+        drawPadlock(ctx, p.x + dx, p.y, s, k);
+        return;
+      }
+      const a = (this.now - opened) / 0.7;
+      if (a >= 1) return;
+      ctx.globalAlpha = 1 - Math.max(0, a - 0.4) / 0.6;
+      drawPadlock(ctx, p.x, p.y - a * s * 0.6, s * (1 + a * 0.2), k, Math.min(1, a * 3));
+      ctx.globalAlpha = 1;
+    });
   }
 
   private drawNest() {
@@ -688,7 +743,7 @@ export class PlayView {
         const front = j === 0;
         const label = s.hidden ? '?' : String(s.n);
         const bob = front ? Math.sin(this.now * 5 + i) * 1.2 : 0;
-        ctx.globalAlpha = front ? 1 : 0.92;
+        ctx.globalAlpha = (front ? 1 : 0.92) * (this.game.locked(i) ? 0.55 : 1);
         drawAnt(ctx, p.x, p.y + bob, -Math.PI / 2, L.nestAnt * (front ? 1 : 0.84), crumb(s.c, s.hidden), front ? this.now * 6 + i : 0, label);
         ctx.globalAlpha = 1;
       }
@@ -924,7 +979,7 @@ export class PlayView {
   /** For the e2e runner: where to tap, in CSS pixels. */
   targets() {
     return {
-      tunnels: this.L.tunnels.map((t, i) => ({ ...this.tunnelSlotPt(i, 0), x: t.x })),
+      tunnels: this.L.tunnels.map((t, i) => ({ ...this.tunnelSlotPt(i, 0), x: t.x, locked: this.game.locked(i) })),
       slots: this.L.slots.map((s, i) => ({ ...s, squad: this.game.slots[i] ? { c: this.game.slots[i]!.c, n: this.game.slots[i]!.n } : null })),
       busy: this.game.busy,
       status: this.game.status,

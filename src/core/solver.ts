@@ -165,7 +165,7 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom): Soluti
   return null;
 }
 
-type Policy = (opts: { move: Move; eaten: number; done: boolean; fromRest: boolean }[], rnd: () => number) => number;
+type Policy = (opts: { move: Move; eaten: number; done: boolean; fromRest: boolean; unlocks: boolean }[], rnd: () => number) => number;
 
 /** A player who taps anything (except a resting squad that would take nothing). */
 const randomPolicy: Policy = (opts, rnd) => Math.floor(rnd() * opts.length);
@@ -173,10 +173,11 @@ const randomPolicy: Policy = (opts, rnd) => Math.floor(rnd() * opts.length);
 /**
  * A sensible player with no look-ahead: send a squad that will come home
  * full if there is one, else re-send a resting squad that will take most,
- * else the tunnel squad that takes most. Ties at random.
+ * else the tunnel squad that takes most. A move that frees a padlocked
+ * tunnel counts as much as one that comes home full. Ties at random.
  */
 const greedyPolicy: Policy = (opts, rnd) => {
-  const score = (o: (typeof opts)[number]) => (o.done ? 1000 : 0) + (o.fromRest ? 500 : 0) + o.eaten;
+  const score = (o: (typeof opts)[number]) => (o.done || o.unlocks ? 1000 : 0) + (o.fromRest ? 500 : 0) + o.eaten;
   const best = Math.max(...opts.map(score));
   const top = opts.map((o, i) => [o, i] as const).filter(([o]) => score(o) === best);
   return top[Math.floor(rnd() * top.length)][1];
@@ -209,6 +210,7 @@ function clearRate(lv: Playable, policy: Policy, tries: number, seed: number): n
         eaten: left - count(m.cells),
         done: m.rest.length <= rest.length && m.move[0] === 't',
         fromRest: m.move[0] === 'r',
+        unlocks: locks.some((l) => cur[l.cell] !== EMPTY && m.cells[l.cell] === EMPTY),
       }));
       if (!opts.length) break;
       // the random player may also walk into a jam

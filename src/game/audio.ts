@@ -124,6 +124,13 @@ export const sfx = {
     tone(392, 0.22, { vol: 0.16, type: 'triangle' });
     tone(311, 0.32, { vol: 0.16, type: 'triangle', delay: 0.18 });
   },
+  /** A key crumb is carried off and its padlock springs open. */
+  unlock() {
+    tone(1047, 0.07, { vol: 0.12, type: 'square', attack: 0.002 });
+    tone(1568, 0.18, { vol: 0.13, type: 'triangle', delay: 0.06 });
+    tone(2093, 0.3, { vol: 0.1, type: 'sine', delay: 0.14 });
+    noise(0.05, { type: 'highpass', freq: 5000, vol: 0.08 });
+  },
   nope() {
     tone(150, 0.1, { to: 110, vol: 0.18 });
   },

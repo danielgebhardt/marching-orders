@@ -69,8 +69,8 @@ export function rrect(ctx: Ctx, x: number, y: number, w: number, h: number, r: n
   ctx.closePath();
 }
 
-/** A crumb: a little sugar cube with a highlight and a darker base. */
-export function drawCrumb(ctx: Ctx, x: number, y: number, s: number, c: Crumb, scale = 1) {
+/** A crumb: a little sugar cube with a highlight and a darker base. With `under`, a filling shows the crumb beneath. */
+export function drawCrumb(ctx: Ctx, x: number, y: number, s: number, c: Crumb, scale = 1, under?: Crumb) {
   const pad = s * 0.06;
   const w = (s - pad * 2) * scale;
   const cx = x + s / 2;
@@ -89,7 +89,114 @@ export function drawCrumb(ctx: Ctx, x: number, y: number, s: number, c: Crumb, s
   rrect(ctx, x0 + w * 0.16, y0 + w * 0.12, w * 0.34, w * 0.16, w * 0.08);
   ctx.fill();
   ctx.globalAlpha /= 0.85;
-  if (symbols && w >= 9) glyph(ctx, c, cx, y0 + w * 0.48, w * 0.2, c.dark);
+  if (under) {
+    const fy = y0 + w * 0.48;
+    const r = w * 0.27;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, fy, r + Math.max(1.2, w * 0.05), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = under.base;
+    ctx.beginPath();
+    ctx.arc(cx, fy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = under.dark;
+    ctx.lineWidth = Math.max(1, w * 0.05);
+    ctx.stroke();
+    if (symbols && w >= 14) glyph(ctx, under, cx, fy, r * 0.55, under.dark);
+    else {
+      ctx.fillStyle = under.light;
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.35, fy - r * 0.35, r * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (symbols && w >= 14) glyph(ctx, c, x0 + w * 0.2, y0 + w * 0.18, w * 0.1, c.dark);
+  } else if (symbols && w >= 9) glyph(ctx, c, cx, y0 + w * 0.48, w * 0.2, c.dark);
+}
+
+/** Padlocks and their keys come in two metals, so two locks never get mixed up. */
+export const METALS = [
+  { name: 'gold', base: '#F4C430', dark: '#9C7410', light: '#FFF1A8' },
+  { name: 'silver', base: '#C9D3DE', dark: '#66717E', light: '#FFFFFF' },
+];
+
+/** A key lying on a crumb, about `s` long, centred on (x, y). */
+export function drawKey(ctx: Ctx, x: number, y: number, s: number, metal: number, tilt = -0.6) {
+  const m = METALS[metal % METALS.length];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const path = () => {
+    ctx.beginPath();
+    ctx.arc(-s * 0.26, 0, s * 0.2, 0, Math.PI * 2);
+    ctx.moveTo(-s * 0.08, 0);
+    ctx.lineTo(s * 0.44, 0);
+    ctx.moveTo(s * 0.3, 0);
+    ctx.lineTo(s * 0.3, s * 0.15);
+    ctx.moveTo(s * 0.42, 0);
+    ctx.lineTo(s * 0.42, s * 0.12);
+  };
+  path();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.2;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = m.base;
+  ctx.lineWidth = s * 0.11;
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(-s * 0.26, 0, s * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A padlock about `s` tall, centred on (x, y); `open` 0..1 lifts the shackle. */
+export function drawPadlock(ctx: Ctx, x: number, y: number, s: number, metal: number, open = 0) {
+  const m = METALS[metal % METALS.length];
+  const bw = s * 0.78;
+  const bh = s * 0.58;
+  const by = y - s * 0.5 + s * 0.42;
+  ctx.save();
+  ctx.lineCap = 'round';
+  // shackle
+  const lift = open * s * 0.28;
+  const shackle = () => {
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.3, by + s * 0.04);
+    ctx.lineTo(x - bw * 0.3, by - s * 0.14 - lift);
+    ctx.arc(x, by - s * 0.14 - lift, bw * 0.3, Math.PI, 0);
+    ctx.lineTo(x + bw * 0.3, by + (open > 0 ? -s * 0.1 - lift : s * 0.04));
+  };
+  shackle();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = s * 0.17;
+  ctx.stroke();
+  shackle();
+  ctx.strokeStyle = m.dark;
+  ctx.lineWidth = s * 0.09;
+  ctx.stroke();
+  // body
+  ctx.fillStyle = INK;
+  rrect(ctx, x - bw / 2 - s * 0.04, by - s * 0.04, bw + s * 0.08, bh + s * 0.08, s * 0.14);
+  ctx.fill();
+  ctx.fillStyle = m.base;
+  rrect(ctx, x - bw / 2, by, bw, bh, s * 0.11);
+  ctx.fill();
+  ctx.fillStyle = m.light;
+  ctx.globalAlpha *= 0.7;
+  rrect(ctx, x - bw * 0.36, by + bh * 0.12, bw * 0.3, bh * 0.16, bh * 0.08);
+  ctx.fill();
+  ctx.globalAlpha /= 0.7;
+  // keyhole
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(x, by + bh * 0.42, s * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x - s * 0.03, by + bh * 0.42, s * 0.06, bh * 0.32);
+  ctx.restore();
 }
 
 /**
