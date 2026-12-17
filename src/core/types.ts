@@ -12,6 +12,12 @@ export interface Lock {
   y: number;
 }
 
+export interface IceCube {
+  x: number;
+  y: number;
+  n: number;
+}
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -23,6 +29,8 @@ export interface LevelDef {
   under?: string[];
   /** Padlocked tunnels: tunnel t opens once the key crumb at (x, y) is carried off. */
   locks?: Lock[];
+  /** Ice cubes: the crumb at (x, y) is frozen until n crumbs have been carried off. */
+  ice?: IceCube[];
   /** Number of resting chambers. */
   slots: number;
   /** Tunnels of squads, front (next out) first. */

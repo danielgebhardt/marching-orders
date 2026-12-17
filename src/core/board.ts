@@ -7,26 +7,45 @@
  * Each step of the trail is a "station" beside one row or column; an ant at a
  * station looks straight in along that row or column and sees the first crumb.
  */
-import { colourOf } from './palette';
+import { WILD, colourOf } from './palette';
 import type { LevelDef } from './types';
 
 export const EMPTY = -1;
 
 /*
- * A plate cell is EMPTY, or a crumb colour 0-9, or a layered crumb: the top
- * colour plus 10 x (the colour underneath + 1). Squads only ever see the top.
+ * A plate cell is EMPTY, or a crumb colour 0-10 (10 is sprinkles), or a
+ * layered crumb: the top colour plus 11 x (the colour underneath + 1), where
+ * the colour underneath is 0-9. Squads only ever see the top.
  */
-export const topOf = (v: number) => (v < 0 ? EMPTY : v % 10);
+const LAYER = 11;
+export const topOf = (v: number) => (v < 0 ? EMPTY : v % LAYER);
 /** What is left of a spot once its top crumb is carried off. */
-export const peel = (v: number) => (v >= 10 ? Math.floor(v / 10) - 1 : EMPTY);
+export const peel = (v: number) => (v >= LAYER ? Math.floor(v / LAYER) - 1 : EMPTY);
 /** The colour underneath, or EMPTY. */
 export const underOf = (v: number) => peel(v);
 /** Crumbs on the plate, counting both layers. */
 export function crumbCount(cells: Int8Array): number {
   let n = 0;
-  for (const v of cells) if (v !== EMPTY) n += v >= 10 ? 2 : 1;
+  for (const v of cells) if (v !== EMPTY) n += v >= LAYER ? 2 : 1;
   return n;
 }
+
+/** Would a squad of colour c carry off this crumb (ice aside)? */
+export const canTake = (v: number, c: number) => {
+  const t = topOf(v);
+  return t === c || t === WILD;
+};
+
+/** A crumb frozen in an ice cube while more than `thaw` crumbs are left on the plate. */
+export interface Ice {
+  cell: number;
+  thaw: number;
+}
+
+export const isFrozen = (ice: Ice[], cell: number, left: number) => {
+  for (const f of ice) if (f.cell === cell && left > f.thaw) return true;
+  return false;
+};
 
 export interface Station {
   /** Position in cell units; the picture spans [0,w] x [0,h]. */
@@ -72,7 +91,8 @@ export function parsePlate(lv: Pick<LevelDef, 'art' | 'under'>): { w: number; h:
       if (c === EMPTY) continue;
       const i = y * p.w + x;
       if (p.cells[i] === EMPTY) throw new Error(`under crumb at ${x},${y} has nothing on top`);
-      p.cells[i] = p.cells[i] + 10 * (c + 1);
+      if (c === WILD) throw new Error('sprinkles can only lie on top');
+      p.cells[i] = p.cells[i] + LAYER * (c + 1);
     }
   return p;
 }
@@ -82,6 +102,14 @@ export function lockCells(lv: Pick<LevelDef, 'locks' | 'art'>): { t: number; cel
   if (!lv.locks?.length) return [];
   const w = Math.max(...lv.art.map((r) => r.length));
   return lv.locks.map((l) => ({ t: l.t, cell: l.y * w + l.x }));
+}
+
+/** Ice cubes, with the crumb count at which each thaws. */
+export function iceCells(lv: Pick<LevelDef, 'ice' | 'art' | 'under'>): Ice[] {
+  if (!lv.ice?.length) return [];
+  const { w, cells } = parsePlate(lv);
+  const total = crumbCount(cells);
+  return lv.ice.map((f) => ({ cell: f.y * w + f.x, thaw: total - f.n }));
 }
 
 /** Is tunnel t still padlocked? */
@@ -121,14 +149,17 @@ export function firstVisible(cells: Int8Array, st: Station): number {
 /**
  * One whole lap by a lone squad of colour c with n crumbs to carry, mutating
  * cells. Stops as soon as the squad is full. Returns the crumbs left to carry.
+ * A frozen crumb blocks the view and can't be taken until it thaws.
  */
-export function lap(cells: Int8Array, g: Geometry, c: number, n: number): number {
+export function lap(cells: Int8Array, g: Geometry, c: number, n: number, ice: Ice[] = []): number {
+  let left = ice.length ? crumbCount(cells) : 0;
   for (const st of g.stations) {
     if (n === 0) break;
     const i = firstVisible(cells, st);
-    if (i >= 0 && topOf(cells[i]) === c) {
+    if (i >= 0 && canTake(cells[i], c) && !(ice.length && isFrozen(ice, i, left))) {
       cells[i] = peel(cells[i]);
       n--;
+      left--;
     }
   }
   return n;
@@ -147,8 +178,13 @@ export function countColours(cells: Int8Array): number[] {
 }
 
 /** Throws if the squads don't carry exactly the crumbs in the picture. */
-export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>) {
+export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice'>) {
   const { w, h, cells } = parsePlate(lv);
+  const total = crumbCount(cells);
+  for (const f of lv.ice ?? []) {
+    if (f.x < 0 || f.y < 0 || f.x >= w || f.y >= h || cells[f.y * w + f.x] === EMPTY) throw new Error(`ice at ${f.x},${f.y} is not on a crumb`);
+    if (f.n < 1 || f.n >= total) throw new Error(`ice at ${f.x},${f.y} never thaws`);
+  }
   for (const l of lv.locks ?? []) {
     if (l.t < 0 || l.t >= lv.columns.length) throw new Error(`lock on missing tunnel ${l.t}`);
     if (l.x < 0 || l.y < 0 || l.x >= w || l.y >= h || cells[l.y * w + l.x] === EMPTY) throw new Error(`key at ${l.x},${l.y} is not on a crumb`);
@@ -156,9 +192,16 @@ export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slo
   if (lv.locks && new Set(lv.locks.map((l) => l.t)).size !== lv.locks.length) throw new Error('two locks on one tunnel');
   const need = countColours(cells);
   const have: number[] = [];
-  for (const col of lv.columns) for (const s of col) have[s.c] = (have[s.c] ?? 0) + s.n;
-  const n = Math.max(need.length, have.length);
-  for (let c = 0; c < n; c++)
-    if ((need[c] ?? 0) !== (have[c] ?? 0)) throw new Error(`colour ${c}: picture has ${need[c] ?? 0}, squads carry ${have[c] ?? 0}`);
+  for (const col of lv.columns)
+    for (const s of col) {
+      if (s.c === WILD || s.c < 0 || s.c > WILD) throw new Error(`no squad can be colour ${s.c}`);
+      have[s.c] = (have[s.c] ?? 0) + s.n;
+    }
+  // sprinkles go to any squad, so each colour needs at least its own crumbs, and the totals match
+  for (let c = 0; c < WILD; c++)
+    if ((have[c] ?? 0) < (need[c] ?? 0) || (!need[WILD] && (have[c] ?? 0) !== (need[c] ?? 0)))
+      throw new Error(`colour ${c}: picture has ${need[c] ?? 0}, squads carry ${have[c] ?? 0}`);
+  const carry = have.reduce((a, b) => a + (b ?? 0), 0);
+  if (carry !== total) throw new Error(`squads carry ${carry} crumbs, the plate has ${total}`);
   if (lv.slots < 1) throw new Error('needs a resting chamber');
 }

@@ -6,7 +6,7 @@
  * resting squads. Heuristic: every squad still in a tunnel needs a tap, and
  * every resting squad needs another one (admissible).
  */
-import { EMPTY, crumbCount, geometry, isLocked, lap, lockCells, parsePlate } from './board';
+import { EMPTY, type Ice, crumbCount, geometry, iceCells, isLocked, lap, lockCells, parsePlate } from './board';
 import type { LevelDef, Squad } from './types';
 
 interface Node {
@@ -84,6 +84,7 @@ export function moves(
   w: number,
   h: number,
   locks: { t: number; cell: number }[] = [],
+  ice: Ice[] = [],
 ): Move[] {
   const g = geometry(w, h);
   const out: Move[] = [];
@@ -91,7 +92,7 @@ export function moves(
     const s = col[heads[i]];
     if (!s || (locks.length && isLocked(cells, locks, i))) return;
     const c2 = cells.slice();
-    const left = lap(c2, g, s.c, s.n);
+    const left = lap(c2, g, s.c, s.n, ice);
     if (left > 0 && rest.length >= slots) return; // traffic jam
     const r2 = left > 0 ? sortRest([...rest, [s.c, left]]) : rest;
     const h2 = heads.slice();
@@ -101,7 +102,7 @@ export function moves(
   rest.forEach(([c, n], j) => {
     if (j > 0 && rest[j - 1][0] === c && rest[j - 1][1] === n) return; // same as previous
     const c2 = cells.slice();
-    const left = lap(c2, g, c, n);
+    const left = lap(c2, g, c, n, ice);
     if (left === n) return; // took nothing: pointless
     const r2 = rest.filter((_, k) => k !== j);
     if (left > 0) r2.push([c, left]);
@@ -123,7 +124,7 @@ export interface SolveFrom {
 }
 
 /** Shortest solution from the start, or from a position part-way through. */
-type Playable = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>;
+type Playable = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice'>;
 
 /**
  * weight > 1 makes it a weighted A*: much faster, and any solution it finds
@@ -132,6 +133,7 @@ type Playable = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks'>;
 export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight = 1): Solution | null | 'limit' {
   const { w, h, cells } = parsePlate(lv);
   const locks = lockCells(lv);
+  const ice = iceCells(lv);
   const total = lv.columns.reduce((a, c) => a + c.length, 0);
   const heur = (heads: number[], rest: unknown[]) => total - heads.reduce((a, b) => a + b, 0) + rest.length;
   const start: Node = {
@@ -158,7 +160,7 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight 
     }
     if ((seen.get(keyOf(n)) ?? Infinity) < n.g) continue;
     if (++expanded > maxNodes) return 'limit';
-    for (const m of moves(n.cells, n.heads, n.rest, lv.columns, lv.slots, w, h, locks)) {
+    for (const m of moves(n.cells, n.heads, n.rest, lv.columns, lv.slots, w, h, locks, ice)) {
       const g = n.g + 1;
       const k = keyOf(m);
       if ((seen.get(k) ?? Infinity) <= g) continue;
@@ -190,6 +192,7 @@ const greedyPolicy: Policy = (opts, rnd) => {
 function clearRate(lv: Playable, policy: Policy, tries: number, seed: number): number {
   const { w, h, cells } = parsePlate(lv);
   const locks = lockCells(lv);
+  const ice = iceCells(lv);
   let s = seed >>> 0 || 1;
   const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
   const count = crumbCount;
@@ -205,7 +208,7 @@ function clearRate(lv: Playable, policy: Policy, tries: number, seed: number): n
         wins++;
         break;
       }
-      const legal = moves(cur, heads, rest, lv.columns, lv.slots, w, h, locks);
+      const legal = moves(cur, heads, rest, lv.columns, lv.slots, w, h, locks, ice);
       const jams = lv.columns.filter(
         (col, i) => col[heads[i]] && !isLocked(cur, locks, i) && !legal.some((m) => m.move === `t${i}`),
       ).length;
