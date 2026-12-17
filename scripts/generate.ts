@@ -11,10 +11,11 @@
  * are; only their name and tip follow scripts/lib/art.ts. --force re-rolls them.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { EMPTY, checkLevel, countColours, parsePlate } from '../src/core/board';
+import { EMPTY, checkLevel, countColours, crumbCount, firstVisible, geometry, parsePlate, peel, topOf } from '../src/core/board';
+import { WILD } from '../src/core/palette';
 import { SETS, SET_START } from '../src/core/sets';
 import { greedyClearRate, randomClearRate, solve } from '../src/core/solver';
-import type { LevelDef, Lock, Squad } from '../src/core/types';
+import type { IceCube, LevelDef, Lock, Squad } from '../src/core/types';
 import { PICTURES } from './lib/art';
 
 interface Spec {
@@ -31,6 +32,8 @@ interface Spec {
   extra: [number, number];
   /** Padlocked tunnels (Lunchbox Locks). */
   locks?: number;
+  /** Ice cubes (Cool Box). */
+  ice?: number;
 }
 
 /**
@@ -70,6 +73,7 @@ function rampSpec(set: string, k: number): Spec {
     greedy: lerp(a.greedy, b.greedy),
     extra: a.extra,
   };
+  if (set === 'cool') spec.ice = k < 8 ? 1 : k < 18 ? 2 : 3;
   if (set === 'locks') {
     spec.locks = k < 15 ? 1 : 2;
     // a locked tunnel needs company: at least one more open tunnel
@@ -192,6 +196,75 @@ function layout(pic: { art: string[]; under?: string[] }, sp: Spec): Squad[][] {
   return cols;
 }
 
+/**
+ * Sprinkle plates: play a random game (new squads of random colour and size,
+ * re-sends of resting ones, never more resting than chambers), and make the
+ * squads from what each one actually carried. Dealt into tunnels in the order
+ * they were made, that game is always a way to clear the plate.
+ */
+function layoutBySim(pic: { art: string[]; under?: string[] }, sp: Spec): Squad[][] {
+  const { w, h, cells } = parsePlate(pic);
+  const g = geometry(w, h);
+  type Sq = { c: number; cap: number; took: number };
+  const made: Sq[] = [];
+  const resting: Sq[] = [];
+  const own = (c: number) => [...cells].some((v) => v !== EMPTY && topOf(v) === c);
+  const all = [...new Set([...cells].filter((v) => v !== EMPTY).map(topOf))].filter((c) => c !== WILD);
+  const lapOf = (s: Sq) => {
+    for (const st of g.stations) {
+      if (s.took === s.cap) break;
+      const i = firstVisible(cells, st);
+      if (i < 0) continue;
+      const t = topOf(cells[i]);
+      if (t !== s.c && t !== WILD) continue;
+      cells[i] = peel(cells[i]);
+      s.took++;
+    }
+  };
+  for (let guard = 0; guard < 2000 && crumbCount(cells) > 0; guard++) {
+    let s: Sq;
+    if (resting.length && (resting.length >= sp.slots || rnd() < 0.35)) s = resting.splice(Math.floor(rnd() * resting.length), 1)[0];
+    else {
+      const seen = new Set<number>();
+      for (const st of g.stations) {
+        const i = firstVisible(cells, st);
+        if (i >= 0 && topOf(cells[i]) !== WILD) seen.add(topOf(cells[i]));
+      }
+      const live = seen.size ? [...seen] : all.filter(own);
+      const pool = live.length ? live : all;
+      s = { c: pool[Math.floor(rnd() * pool.length)], cap: ri(sp.lo, sp.hi), took: 0 };
+      made.push(s);
+    }
+    const before = s.took;
+    lapOf(s);
+    if (s.took === s.cap) continue; // full: home
+    if (s.took === before && before > 0) {
+      s.cap = s.took; // nothing more for it: it was full after its last lap
+      continue;
+    }
+    if (resting.length >= sp.slots) {
+      s.cap = s.took; // no room to rest: make it one that comes home full
+      continue;
+    }
+    resting.push(s);
+  }
+  for (const s of resting) s.cap = s.took;
+  const cols: Squad[][] = Array.from({ length: sp.tunnels }, () => []);
+  for (const s of made) if (s.took > 0) cols[Math.floor(rnd() * cols.length)].push({ c: s.c, n: s.took });
+  const deep = shuffle(cols.flatMap((c) => c.slice(1)));
+  for (const s of deep.slice(0, sp.hidden)) s.hidden = true;
+  return cols.filter((c) => c.length);
+}
+
+/** Freeze some crumbs, each until a random number of crumbs has been carried off. */
+function placeIce(pic: { art: string[]; under?: string[] }, n: number): IceCube[] | undefined {
+  if (!n) return undefined;
+  const { w, cells } = parsePlate(pic);
+  const total = crumbCount(cells);
+  const spots = shuffle([...cells.keys()].filter((i) => cells[i] !== EMPTY)).slice(0, n);
+  return spots.map((i) => ({ x: i % w, y: Math.floor(i / w), n: ri(2, Math.max(2, Math.floor(total * 0.5))) }));
+}
+
 /** Padlock some tunnels, each with a key on a random crumb (never two keys on one crumb). */
 function placeLocks(pic: { art: string[]; under?: string[] }, n: number, tunnels: number): Lock[] | undefined {
   if (!n) return undefined;
@@ -237,9 +310,17 @@ for (const [pi, pic] of PICTURES.entries()) {
   const t0 = Date.now();
   let unsolved = 0;
   for (let t = 0; t < tries; t++) {
-    const columns = layout(pic, sp);
+    const columns = pic.art.some((r) => r.includes('S')) ? layoutBySim(pic, sp) : layout(pic, sp);
     const locks = placeLocks(pic, sp.locks ?? 0, sp.tunnels);
-    const base = { art: pic.art, ...(pic.under ? { under: pic.under } : {}), columns, slots: sp.slots, ...(locks ? { locks } : {}) };
+    const ice = placeIce(pic, sp.ice ?? 0);
+    const base = {
+      art: pic.art,
+      ...(pic.under ? { under: pic.under } : {}),
+      columns,
+      slots: sp.slots,
+      ...(locks ? { locks } : {}),
+      ...(ice ? { ice } : {}),
+    };
     checkLevel(base);
     const sol = solve(base, 120000);
     if (!sol || sol === 'limit') {
@@ -276,9 +357,9 @@ const json =
   '[\n' +
   out
     .map((l) => {
-      const { columns, art, under, locks, solution, ...rest } = l;
+      const { columns, art, under, locks, ice, solution, ...rest } = l;
       const head = JSON.stringify(rest).slice(0, -1);
-      return `  ${head},\n    "art": ${JSON.stringify(art)},\n${under ? `    "under": ${JSON.stringify(under)},\n` : ''}${locks ? `    "locks": ${JSON.stringify(locks)},\n` : ''}    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
+      return `  ${head},\n    "art": ${JSON.stringify(art)},\n${under ? `    "under": ${JSON.stringify(under)},\n` : ''}${locks ? `    "locks": ${JSON.stringify(locks)},\n` : ''}${ice ? `    "ice": ${JSON.stringify(ice)},\n` : ''}    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
     })
     .join(',\n') +
   '\n]\n';

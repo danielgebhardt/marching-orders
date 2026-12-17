@@ -131,6 +131,12 @@ export const sfx = {
     tone(2093, 0.3, { vol: 0.1, type: 'sine', delay: 0.14 });
     noise(0.05, { type: 'highpass', freq: 5000, vol: 0.08 });
   },
+  /** An ice cube cracks and thaws. */
+  thaw() {
+    noise(0.12, { type: 'highpass', freq: 3500, vol: 0.14 });
+    tone(1760, 0.08, { vol: 0.08, type: 'sine', delay: 0.02 });
+    tone(2637, 0.16, { vol: 0.07, type: 'sine', delay: 0.07 });
+  },
   nope() {
     tone(150, 0.1, { to: 110, vol: 0.18 });
   },

@@ -2,11 +2,11 @@
  * The play field: lawn, plate, trail and the anthill below ground. Owns a
  * Game, steps it on a fixed clock and animates everything in between.
  */
-import { EMPTY, type Geometry, firstVisible, topOf, underOf } from '../core/board';
+import { EMPTY, type Geometry, canTake, firstVisible, topOf, underOf } from '../core/board';
 import { Game, type GameEvent, type Runner } from '../core/game';
 import type { LevelDef } from '../core/types';
 import { sfx as SFX } from './audio';
-import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawKey, drawPadlock, rrect, seeded } from './draw';
+import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawIce, drawKey, drawPadlock, rrect, seeded } from './draw';
 import { haptic as HAPTIC, readInsets } from './platform';
 
 const STEP = 0.085; // seconds per station
@@ -417,6 +417,14 @@ export class PlayView {
           this.haptic.take();
           break;
         }
+        case 'thaw': {
+          const p = this.cellPt(e.cell);
+          this.burst(p, '#BFE6FF', 16);
+          this.burst(p, '#FFFFFF', 8);
+          this.sfx.thaw();
+          this.haptic.take();
+          break;
+        }
         case 'stuck':
           this.later(500, () => this.hooks.onStuck?.());
           break;
@@ -675,7 +683,7 @@ export class PlayView {
       rrect(ctx, x0, y0, x1 - x0, y1 - y0, cs * 0.3);
       ctx.fill();
       ctx.globalAlpha = 1;
-      if (i >= 0 && topOf(this.game.cells[i]) === r.c) {
+      if (i >= 0 && canTake(this.game.cells[i], r.c) && !this.game.frozen(i)) {
         ctx.strokeStyle = col.light;
         ctx.lineWidth = 3;
         rrect(ctx, far.x - cs * 0.5, far.y - cs * 0.5, cs, cs, cs * 0.25);
@@ -693,6 +701,12 @@ export class PlayView {
       const p = this.cellPt(i);
       const u = underOf(cells[i]);
       drawCrumb(ctx, p.x - cs / 2, p.y - cs / 2, cs, crumb(topOf(cells[i])), 1, u === EMPTY ? undefined : crumb(u));
+    }
+    // ice cubes, each with how many crumbs must still go before it thaws
+    for (const f of this.game.ice) {
+      if (cells[f.cell] === EMPTY || !this.game.frozen(f.cell)) continue;
+      const p = this.cellPt(f.cell);
+      drawIce(ctx, p.x - cs / 2, p.y - cs / 2, cs, this.game.crumbsLeft - f.thaw);
     }
     // keys sit on top of their crumbs and glint now and then
     this.game.locks.forEach((l, k) => {
