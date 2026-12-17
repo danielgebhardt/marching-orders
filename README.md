@@ -30,7 +30,7 @@ iPhone/iPad (Safari: Share, then **Add to Home Screen**) and Android (Chrome:
 
 ## Sets
 
-Three sets of 30. A set opens after 5 clears in the one before it, and within
+Five sets of 30. A set opens after 5 clears in the one before it, and within
 a set levels open two ahead of the furthest one cleared. Each set ramps from
 gentle to hard on its own.
 
@@ -39,6 +39,8 @@ gentle to hard on its own.
 | 1–30 | Picnic | the basics: tunnels, chambers, jams, hidden squads |
 | 31–60 | Double Decker | some crumbs have another crumb **underneath** (the dot shows its colour). Carrying off the top one uncovers it, and it blocks the view until it goes too |
 | 61–90 | Lunchbox Locks | some tunnels are **padlocked**. A tunnel opens once a squad carries off the crumb with its key (gold key for the gold lock, silver for silver) |
+| 91–120 | Cool Box | some crumbs are **frozen** in an ice cube. The number on the cube counts down as other crumbs are carried off; at zero it thaws and can be taken. Until then it blocks the view |
+| 121–150 | Sprinkles | white **sprinkle** crumbs can be carried by a squad of any colour, and count toward its number. A squad that grabs sprinkles meant for another can leave that one short |
 
 ## Tech
 
@@ -102,7 +104,10 @@ chambers (10+), hidden squads (22), four tunnels (26).
 Sets after Picnic take their targets from one ramp (`RAMP` in
 `scripts/generate.ts`) by position in the set. In Lunchbox Locks the generator
 also places the keys: one padlock up to level 75, two after. The greedy player
-counts freeing a padlocked tunnel as an obvious move. Sets are generated in
+counts freeing a padlocked tunnel as an obvious move. Cool Box places one
+ice cube up to level 98, two up to 108 and three after. Sprinkle levels are
+built differently: the generator plays a random game and makes each squad from
+what it actually carried, so at least one order always clears the plate. Sets are generated in
 parallel with `--out` and combined with `--merge`.
 
 Hints solve exactly when they can; on the biggest plates they fall back to a

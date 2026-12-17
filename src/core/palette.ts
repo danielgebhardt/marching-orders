@@ -21,6 +21,11 @@ export const CRUMBS: Crumb[] = [
   { key: 'W', name: 'cream', base: '#FFF4D6', dark: '#CDB98C', light: '#FFFFFF' },
   { key: 'N', name: 'brown', base: '#9A5B34', dark: '#5E331A', light: '#C98A5E' },
   { key: 'D', name: 'charcoal', base: '#45404F', dark: '#221F29', light: '#77717F' },
+  // sprinkles: no squad has this colour; any squad will carry one
+  { key: 'S', name: 'sprinkles', base: '#FFFBF0', dark: '#CFC3A6', light: '#FFFFFF' },
 ];
+
+/** The sprinkle crumb: any squad takes it, and it counts toward its number. */
+export const WILD = 10;
 
 export const colourOf = (key: string): number => CRUMBS.findIndex((c) => c.key === key);

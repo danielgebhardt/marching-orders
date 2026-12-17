@@ -15,6 +15,8 @@ export const SETS: SetDef[] = [
   { id: 'picnic', name: 'Picnic', blurb: 'Send the squads, fill the chambers, clear the plate.', count: 30 },
   { id: 'decker', name: 'Double Decker', blurb: 'Some crumbs hide another crumb underneath.', count: 30 },
   { id: 'locks', name: 'Lunchbox Locks', blurb: 'Padlocked tunnels open when their key crumb is carried off.', count: 30 },
+  { id: 'cool', name: 'Cool Box', blurb: 'Frozen crumbs thaw once enough others are carried off.', count: 30 },
+  { id: 'sprinkles', name: 'Sprinkles', blurb: 'Any squad will carry sprinkles, and they count toward its number.', count: 30 },
 ];
 
 /** Clears needed in a set before the next one opens. */

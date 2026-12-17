@@ -52,6 +52,14 @@ export function glyph(ctx: Ctx, c: Crumb, x: number, y: number, r: number, fill:
     case 7: ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke(); break; // cream: bar
     case 8: ctx.moveTo(-r * 0.8, -r * 0.8); ctx.lineTo(r * 0.8, r * 0.8); ctx.moveTo(r * 0.8, -r * 0.8); ctx.lineTo(-r * 0.8, r * 0.8); ctx.stroke(); break; // brown: cross
     case 9: poly(6, 0, r); ctx.fill(); break; // charcoal: hexagon
+    case 10: // sprinkles: asterisk
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI;
+        ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.lineTo(-Math.cos(a) * r, -Math.sin(a) * r);
+      }
+      ctx.stroke();
+      break;
   }
   ctx.restore();
 }
@@ -89,6 +97,7 @@ export function drawCrumb(ctx: Ctx, x: number, y: number, s: number, c: Crumb, s
   rrect(ctx, x0 + w * 0.16, y0 + w * 0.12, w * 0.34, w * 0.16, w * 0.08);
   ctx.fill();
   ctx.globalAlpha /= 0.85;
+  if (c.key === 'S') sprinkleBits(ctx, x0, y0, w);
   if (under) {
     const fy = y0 + w * 0.48;
     const r = w * 0.27;
@@ -112,6 +121,69 @@ export function drawCrumb(ctx: Ctx, x: number, y: number, s: number, c: Crumb, s
     }
     if (symbols && w >= 14) glyph(ctx, c, x0 + w * 0.2, y0 + w * 0.18, w * 0.1, c.dark);
   } else if (symbols && w >= 9) glyph(ctx, c, cx, y0 + w * 0.48, w * 0.2, c.dark);
+}
+
+const SPRINKLE_COLOURS = ['#E5383B', '#3A86FF', '#4CBF56', '#FFB000', '#9B5DE5', '#FF6FB5'];
+const SPRINKLE_BITS: [number, number, number][] = [
+  [0.26, 0.3, 0.6], [0.62, 0.24, -0.5], [0.44, 0.5, 1.4], [0.74, 0.56, 0.3], [0.24, 0.66, -0.9], [0.56, 0.74, 0.9],
+];
+
+/** Little sugar strands in every colour, on a sprinkle crumb. */
+function sprinkleBits(ctx: Ctx, x0: number, y0: number, w: number) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.3, w * 0.085);
+  SPRINKLE_BITS.forEach(([fx, fy, a], k) => {
+    const cx = x0 + fx * w;
+    const cy = y0 + fy * w * 0.88;
+    const d = w * 0.09;
+    ctx.strokeStyle = SPRINKLE_COLOURS[k % SPRINKLE_COLOURS.length];
+    ctx.beginPath();
+    ctx.moveTo(cx - Math.cos(a) * d, cy - Math.sin(a) * d);
+    ctx.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/** An ice cube over a crumb at (x, y), s across, with how many crumbs must go before it thaws. */
+export function drawIce(ctx: Ctx, x: number, y: number, s: number, count: number, wobble = 0) {
+  const pad = s * 0.01;
+  const w = s - pad * 2;
+  ctx.save();
+  ctx.translate(x + s / 2 + wobble, y + s / 2);
+  ctx.fillStyle = 'rgba(205,238,255,0.36)';
+  rrect(ctx, -w / 2, -w / 2, w, w, w * 0.2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110,175,220,0.95)';
+  ctx.lineWidth = Math.max(1.5, s * 0.06);
+  ctx.stroke();
+  // frosty highlights
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.2, s * 0.06);
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.32, -w * 0.12);
+  ctx.lineTo(-w * 0.32, -w * 0.32);
+  ctx.lineTo(-w * 0.12, -w * 0.32);
+  ctx.stroke();
+  // the countdown
+  const r = Math.max(7, s * 0.27);
+  const bx = w * 0.3;
+  const by = w * 0.3;
+  ctx.fillStyle = '#2F6E9E';
+  ctx.beginPath();
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = Math.max(1.2, r * 0.18);
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `900 ${Math.round(r * (count > 9 ? 1.05 : 1.3))}px ui-rounded, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(count), bx, by + r * 0.06);
+  ctx.restore();
 }
 
 /** Padlocks and their keys come in two metals, so two locks never get mixed up. */

@@ -1,11 +1,12 @@
 /** A fingerprint of everything that decides how a level plays (not its name or tip). */
 import type { LevelDef } from './types';
 
-export function levelHash(lv: Pick<LevelDef, 'art' | 'under' | 'locks' | 'slots' | 'columns' | 'par' | 'solution'>): string {
+export function levelHash(lv: Pick<LevelDef, 'art' | 'under' | 'locks' | 'ice' | 'slots' | 'columns' | 'par' | 'solution'>): string {
   const parts: unknown[] = [lv.art, lv.slots, lv.columns.map((c) => c.map((s) => [s.c, s.n, s.hidden ? 1 : 0])), lv.par, lv.solution];
   // newer fields only when present, so older levels keep their hashes
   if (lv.under) parts.push({ under: lv.under });
   if (lv.locks) parts.push({ locks: lv.locks.map((l) => [l.t, l.x, l.y]) });
+  if (lv.ice) parts.push({ ice: lv.ice.map((f) => [f.x, f.y, f.n]) });
   const key = JSON.stringify(parts);
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;

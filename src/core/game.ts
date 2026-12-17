@@ -16,9 +16,29 @@
  * - Some crumbs have another crumb underneath. Carrying off the top one
  *   uncovers it, and it blocks the view until it is carried off too.
  * - A padlocked tunnel can't send squads until its key crumb is carried off.
+ * - A crumb in an ice cube blocks the view and can't be taken until enough
+ *   crumbs have been carried off for it to thaw.
+ * - Sprinkles: any squad carries them, and they count toward its number.
  * - The level is won when the plate is empty.
  */
-import { EMPTY, type Geometry, crumbCount, firstVisible, geometry, isLocked, lap, lockCells, parsePlate, peel, topOf } from './board';
+import {
+  EMPTY,
+  type Geometry,
+  type Ice,
+  canTake,
+  crumbCount,
+  firstVisible,
+  geometry,
+  iceCells,
+  isFrozen,
+  isLocked,
+  lap,
+  lockCells,
+  parsePlate,
+  peel,
+  starved,
+  topOf,
+} from './board';
 import type { LevelDef, Squad } from './types';
 
 export const GAP = 3;
@@ -41,9 +61,11 @@ export type GameEvent =
   | { t: 'take'; id: number; cell: number; c: number; station: number; left: number; k: number }
   | { t: 'home'; id: number; station: number }
   | { t: 'unlock'; tunnel: number }
+  | { t: 'thaw'; cell: number }
   | { t: 'rest'; id: number; slot: number }
   | { t: 'jam'; id: number }
   | { t: 'stuck' }
+  | { t: 'stranded' }
   | { t: 'won' };
 
 export type Status = 'play' | 'jam' | 'won';
@@ -53,6 +75,7 @@ export class Game {
   readonly cells: Int8Array;
   readonly tunnels: Squad[][];
   readonly locks: { t: number; cell: number }[];
+  readonly ice: Ice[];
   slots: (Runner | null)[];
   trail: Runner[] = [];
   queue: Runner[] = [];
@@ -77,6 +100,7 @@ export class Game {
     this.cells = cells;
     this.left = crumbCount(cells);
     this.locks = lockCells(level);
+    this.ice = iceCells(level);
     this.tunnels = level.columns.map((col) => col.map((s) => ({ ...s })));
     this.slots = Array.from({ length: level.slots }, () => null);
   }
@@ -87,6 +111,11 @@ export class Game {
 
   get busy() {
     return this.trail.length > 0 || this.queue.length > 0;
+  }
+
+  /** Is the crumb at this cell still in its ice cube? */
+  frozen(cell: number) {
+    return this.ice.length > 0 && isFrozen(this.ice, cell, this.left);
   }
 
   locked(i: number) {
@@ -155,6 +184,8 @@ export class Game {
     if (this.left === 0) {
       this.status = 'won';
       ev.push({ t: 'won' });
+    } else if (!this.busy && ev.length && this.isStranded()) {
+      ev.push({ t: 'stranded' });
     } else if (!this.busy && ev.length && this.isStuck()) {
       // a hint, not a loss: squads moving together can occasionally do what
       // no single squad can, so the player may keep trying
@@ -166,16 +197,27 @@ export class Game {
   private act(r: Runner, ev: GameEvent[]) {
     const st = this.g.stations[r.pos];
     const i = firstVisible(this.cells, st);
-    if (i < 0 || topOf(this.cells[i]) !== r.c || r.n === 0) return;
+    if (i < 0 || !canTake(this.cells[i], r.c) || r.n === 0 || this.frozen(i)) return;
+    const c = topOf(this.cells[i]);
     this.cells[i] = peel(this.cells[i]);
     this.left--;
     r.n--;
-    ev.push({ t: 'take', id: r.id, cell: i, c: r.c, station: r.pos, left: r.n, k: r.start - r.n - 1 });
+    ev.push({ t: 'take', id: r.id, cell: i, c, station: r.pos, left: r.n, k: r.start - r.n - 1 });
+    for (const f of this.ice) if (f.thaw === this.left && this.cells[f.cell] !== EMPTY) ev.push({ t: 'thaw', cell: f.cell });
     if (this.cells[i] === EMPTY) for (const l of this.locks) if (l.cell === i) ev.push({ t: 'unlock', tunnel: l.t });
     if (r.n === 0) {
       this.trail.splice(this.trail.indexOf(r), 1);
       ev.push({ t: 'home', id: r.id, station: r.pos });
     }
+  }
+
+  /** The sprinkles went to the wrong squads: some squad can never fill up. */
+  isStranded(): boolean {
+    const caps: number[] = [];
+    const add = (c: number, n: number) => (caps[c] = (caps[c] ?? 0) + n);
+    for (const t of this.tunnels) for (const s of t) add(s.c, s.n);
+    for (const r of [...this.slots, ...this.trail, ...this.queue]) if (r) add(r.c, r.n);
+    return starved(this.cells, caps);
   }
 
   /**
@@ -185,11 +227,11 @@ export class Game {
   isStuck(): boolean {
     if (this.slots.includes(null)) return false;
     for (const r of this.slots) {
-      if (r && lap(this.cells.slice(), this.g, r.c, r.n) < r.n) return false;
+      if (r && lap(this.cells.slice(), this.g, r.c, r.n, this.ice) < r.n) return false;
     }
     for (const [i, t] of this.tunnels.entries()) {
       const s = t[0];
-      if (s && !this.locked(i) && lap(this.cells.slice(), this.g, s.c, s.n) === 0) return false;
+      if (s && !this.locked(i) && lap(this.cells.slice(), this.g, s.c, s.n, this.ice) === 0) return false;
     }
     return true;
   }

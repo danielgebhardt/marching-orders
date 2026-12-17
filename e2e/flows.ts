@@ -93,7 +93,7 @@ const idle = async () => {
   await page.goto(url);
   await page.getByText('Picnic album').click();
   const lockedSets = await page.locator('.setcard.locked').count();
-  check(lockedSets === 2, `only the first set is open at first (${lockedSets} sets locked)`);
+  check(lockedSets === 4, `only the first set is open at first (${lockedSets} sets locked)`);
   await page.locator('.setcard').first().click();
   const locked = await page.locator('.card.locked').count();
   check(locked === 28, `levels 1-2 open at first (${locked} locked)`);
@@ -170,6 +170,24 @@ const idle = async () => {
     }
   }
   check(opened, 'carrying off the key opens it');
+}
+
+// 6. sprinkles eaten by the wrong squad: the game says so (Candy Floss, 125)
+{
+  const n = LEVELS.findIndex((l) => l.id === 'candyfloss') + 1;
+  await page.goto(`${url}?level=${n}&all`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  for (const i of [0, 1]) {
+    const s = await idle();
+    await page.touchscreen.tap(s.tunnels[i].x, s.tunnels[i].y);
+  }
+  await idle();
+  await page.waitForTimeout(1200);
+  check(await page.getByText('Out of sprinkles').isVisible(), `stranding a squad on level ${n} shows "Out of sprinkles"`);
+  await page.getByText('Try again').click();
+  await page.waitForTimeout(300);
+  const t = await idle();
+  check(t.taps === 0, 'Try again restarts the level');
 }
 
 check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
