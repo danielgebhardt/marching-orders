@@ -177,6 +177,16 @@ export function countColours(cells: Int8Array): number[] {
   return out;
 }
 
+/**
+ * Some colour has more crumbs left than its squads can still carry, so the
+ * plate can never be cleared. Only sprinkles can cause it: they went to a
+ * squad that didn't need them, and another squad is left short.
+ */
+export function starved(cells: Int8Array, caps: number[]): boolean {
+  const have = countColours(cells);
+  return have.some((n, c) => c !== WILD && n > (caps[c] ?? 0));
+}
+
 /** Throws if the squads don't carry exactly the crumbs in the picture. */
 export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice'>) {
   const { w, h, cells } = parsePlate(lv);

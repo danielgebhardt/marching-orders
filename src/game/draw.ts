@@ -152,7 +152,7 @@ export function drawIce(ctx: Ctx, x: number, y: number, s: number, count: number
   const w = s - pad * 2;
   ctx.save();
   ctx.translate(x + s / 2 + wobble, y + s / 2);
-  ctx.fillStyle = 'rgba(200,236,255,0.62)';
+  ctx.fillStyle = 'rgba(205,238,255,0.36)';
   rrect(ctx, -w / 2, -w / 2, w, w, w * 0.2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(110,175,220,0.95)';

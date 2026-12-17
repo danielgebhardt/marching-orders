@@ -36,6 +36,7 @@ import {
   lockCells,
   parsePlate,
   peel,
+  starved,
   topOf,
 } from './board';
 import type { LevelDef, Squad } from './types';
@@ -64,6 +65,7 @@ export type GameEvent =
   | { t: 'rest'; id: number; slot: number }
   | { t: 'jam'; id: number }
   | { t: 'stuck' }
+  | { t: 'stranded' }
   | { t: 'won' };
 
 export type Status = 'play' | 'jam' | 'won';
@@ -182,6 +184,8 @@ export class Game {
     if (this.left === 0) {
       this.status = 'won';
       ev.push({ t: 'won' });
+    } else if (!this.busy && ev.length && this.isStranded()) {
+      ev.push({ t: 'stranded' });
     } else if (!this.busy && ev.length && this.isStuck()) {
       // a hint, not a loss: squads moving together can occasionally do what
       // no single squad can, so the player may keep trying
@@ -205,6 +209,15 @@ export class Game {
       this.trail.splice(this.trail.indexOf(r), 1);
       ev.push({ t: 'home', id: r.id, station: r.pos });
     }
+  }
+
+  /** The sprinkles went to the wrong squads: some squad can never fill up. */
+  isStranded(): boolean {
+    const caps: number[] = [];
+    const add = (c: number, n: number) => (caps[c] = (caps[c] ?? 0) + n);
+    for (const t of this.tunnels) for (const s of t) add(s.c, s.n);
+    for (const r of [...this.slots, ...this.trail, ...this.queue]) if (r) add(r.c, r.n);
+    return starved(this.cells, caps);
   }
 
   /**

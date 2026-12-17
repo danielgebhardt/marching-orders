@@ -79,6 +79,7 @@ export interface PlayHooks {
   onWin?: () => void;
   onJam?: () => void;
   onStuck?: () => void;
+  onStranded?: () => void;
 }
 
 const quiet = <T extends object>(o: T, on: () => boolean): T =>
@@ -427,6 +428,9 @@ export class PlayView {
         }
         case 'stuck':
           this.later(500, () => this.hooks.onStuck?.());
+          break;
+        case 'stranded':
+          this.later(500, () => this.hooks.onStranded?.());
           break;
         case 'won':
           if (!this.ended) {

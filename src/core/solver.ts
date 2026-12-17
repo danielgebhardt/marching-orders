@@ -6,7 +6,8 @@
  * resting squads. Heuristic: every squad still in a tunnel needs a tap, and
  * every resting squad needs another one (admissible).
  */
-import { EMPTY, type Ice, crumbCount, geometry, iceCells, isLocked, lap, lockCells, parsePlate } from './board';
+import { EMPTY, type Ice, crumbCount, geometry, iceCells, isLocked, lap, lockCells, parsePlate, starved } from './board';
+import { WILD } from './palette';
 import type { LevelDef, Squad } from './types';
 
 interface Node {
@@ -135,6 +136,17 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight 
   const locks = lockCells(lv);
   const ice = iceCells(lv);
   const total = lv.columns.reduce((a, c) => a + c.length, 0);
+  // with sprinkles about, skip positions where some colour is already starved
+  const wild = cells.some((v) => v === WILD);
+  const dead = (m: Move) => {
+    if (!wild) return false;
+    const caps: number[] = [];
+    lv.columns.forEach((col, i) => {
+      for (let k = m.heads[i]; k < col.length; k++) caps[col[k].c] = (caps[col[k].c] ?? 0) + col[k].n;
+    });
+    for (const [c, n] of m.rest) caps[c] = (caps[c] ?? 0) + n;
+    return starved(m.cells, caps);
+  };
   const heur = (heads: number[], rest: unknown[]) => total - heads.reduce((a, b) => a + b, 0) + rest.length;
   const start: Node = {
     cells: from ? from.cells.slice() : cells,
@@ -165,6 +177,7 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight 
       const k = keyOf(m);
       if ((seen.get(k) ?? Infinity) <= g) continue;
       seen.set(k, g);
+      if (dead(m)) continue;
       open.push({ ...m, g, f: g + weight * heur(m.heads, m.rest), parent: n, move: m.move });
     }
   }

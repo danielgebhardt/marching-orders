@@ -233,6 +233,7 @@ function startLevel(i: number) {
     onWin: () => showWin(),
     onJam: () => showJam(),
     onStuck: () => showStuck(),
+    onStranded: () => showStranded(),
   });
   view.speed = SPEED * (fast ? 2.2 : 1);
   clearUI();
@@ -417,6 +418,20 @@ function showStuck() {
        <button class="btn small" data-a="keep">Keep looking</button>
      </div>`,
     { again: () => startLevel(i), dig: () => view.rescue(), keep: () => {} },
+  );
+}
+
+function showStranded() {
+  const i = current;
+  if (view.game.status !== 'play') return;
+  dialog(
+    `<h2>Out of sprinkles</h2>
+     <p>Another squad ate the sprinkles one of them needed, so it can never fill up now.</p>
+     <div class="col">
+       <button class="btn go" data-a="again">Try again</button>
+       <button class="btn small" data-a="keep">Look at the plate</button>
+     </div>`,
+    { again: () => startLevel(i), keep: () => {} },
   );
 }
 

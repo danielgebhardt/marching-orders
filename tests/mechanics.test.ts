@@ -160,12 +160,15 @@ describe('sprinkles', () => {
     const level = lv({ art: ['GSR', 'G..'], columns: [[{ c: 3, n: 2 }], [{ c: 0, n: 2 }]], slots: 2 });
     checkLevel(level);
     const g = new Game(level);
+    expect(g.isStranded()).toBe(false);
     g.sendTunnel(0);
-    g.settle();
+    const ev = g.settle();
     const heads = [1, 0];
     const rest = g.slots.filter((r) => r).map((r) => [r!.c, r!.n] as [number, number]);
-    const ateSprinkle = topOf(g.cells[1]) !== 10;
-    if (ateSprinkle) expect(solve(level, 1000, { cells: g.cells, heads, rest })).toBeNull();
+    expect(topOf(g.cells[1])).not.toBe(10); // green ate the sprinkle
+    expect(g.isStranded()).toBe(true);
+    expect(ev.some((e) => e.t === 'stranded')).toBe(true);
+    expect(solve(level, 1000, { cells: g.cells, heads, rest })).toBeNull();
     // the solver finds the order that works
     const sol = solve(level);
     expect(sol).not.toBeNull();
