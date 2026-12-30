@@ -37,6 +37,9 @@ export interface LevelDef {
   columns: Squad[][];
   /** Fewest taps that clear the level. */
   par: number;
-  /** One shortest solution: "t<col>" sends a tunnel's front squad, "r<colour>:<n>" re-sends a resting one. */
+  /** One shortest solution (see core/moves.ts): "t<col>" sends a tunnel's front squad, "r<colour>:<n>" re-sends a resting one. */
   solution: string[];
 }
+
+/** Everything that decides how a level plays, before it is solved. */
+export type Playable = Omit<LevelDef, 'id' | 'name' | 'tip' | 'par' | 'solution'>;

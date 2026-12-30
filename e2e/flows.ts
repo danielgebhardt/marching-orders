@@ -6,6 +6,8 @@
  */
 import { chromium, devices } from 'playwright';
 import { Game } from '../src/core/game';
+import { chamberOf } from '../src/core/moves';
+import { SETS } from '../src/core/sets';
 import levels from '../src/levels/levels.json';
 import type { LevelDef } from '../src/core/types';
 
@@ -93,7 +95,7 @@ const idle = async () => {
   await page.goto(url);
   await page.getByText('Picnic album').click();
   const lockedSets = await page.locator('.setcard.locked').count();
-  check(lockedSets === 4, `only the first set is open at first (${lockedSets} sets locked)`);
+  check(lockedSets === SETS.length - 1, `only the first set is open at first (${lockedSets} sets locked)`);
   await page.locator('.setcard').first().click();
   const locked = await page.locator('.card.locked').count();
   check(locked === 28, `levels 1-2 open at first (${locked} locked)`);
@@ -128,8 +130,7 @@ const idle = async () => {
     const t = await idle();
     if (mv[0] === 't') await page.touchscreen.tap(t.tunnels[Number(mv.slice(1))].x, t.tunnels[Number(mv.slice(1))].y);
     else {
-      const [c, n] = mv.slice(1).split(':').map(Number);
-      const sl = t.slots.find((x: any) => x.squad && x.squad.c === c && x.squad.n === n);
+      const sl = t.slots[chamberOf(mv, t.slots.map((x: any) => x.squad))];
       await page.touchscreen.tap(sl.x, sl.y);
     }
   }
@@ -159,8 +160,7 @@ const idle = async () => {
     const s = await idle();
     if (mv[0] === 't') await page.touchscreen.tap(s.tunnels[Number(mv.slice(1))].x, s.tunnels[Number(mv.slice(1))].y);
     else {
-      const [c, nn] = mv.slice(1).split(':').map(Number);
-      const sl = s.slots.find((x: any) => x.squad && x.squad.c === c && x.squad.n === nn);
+      const sl = s.slots[chamberOf(mv, s.slots.map((x: any) => x.squad))];
       await page.touchscreen.tap(sl.x, sl.y);
     }
     const after = await idle();

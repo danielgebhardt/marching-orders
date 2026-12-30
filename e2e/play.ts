@@ -8,6 +8,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
+import { chamberOf } from '../src/core/moves';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => {
@@ -61,8 +62,7 @@ for (const n of nums) {
     let p: { x: number; y: number };
     if (mv[0] === 't') p = t.tunnels[Number(mv.slice(1))];
     else {
-      const [c, cn] = mv.slice(1).split(':').map(Number);
-      const s = t.slots.find((s) => s.squad && s.squad.c === c && s.squad.n === cn);
+      const s = t.slots[chamberOf(mv, t.slots.map((x) => x.squad))];
       if (!s) throw new Error(`level ${n}: no resting squad ${mv}`);
       p = s;
     }

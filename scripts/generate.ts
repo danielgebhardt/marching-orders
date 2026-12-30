@@ -357,9 +357,12 @@ const json =
   '[\n' +
   out
     .map((l) => {
-      const { columns, art, under, locks, ice, solution, ...rest } = l;
-      const head = JSON.stringify(rest).slice(0, -1);
-      return `  ${head},\n    "art": ${JSON.stringify(art)},\n${under ? `    "under": ${JSON.stringify(under)},\n` : ''}${locks ? `    "locks": ${JSON.stringify(locks)},\n` : ''}${ice ? `    "ice": ${JSON.stringify(ice)},\n` : ''}    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
+      // plain values on one line, then a line per list: the picture first, whatever its mechanic adds, squads, solution
+      const all = Object.entries(l);
+      const head = JSON.stringify(Object.fromEntries(all.filter(([, v]) => !Array.isArray(v)))).slice(0, -1);
+      const extras = all.filter(([k, v]) => Array.isArray(v) && !['art', 'columns', 'solution'].includes(k));
+      const lists = [['art', l.art], ...extras].map(([k, v]) => `    "${k}": ${JSON.stringify(v)},\n`).join('');
+      return `  ${head},\n${lists}    "columns": [\n${l.columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(l.solution)}\n  }`;
     })
     .join(',\n') +
   '\n]\n';

@@ -3,6 +3,7 @@ import { checkLevel } from '../src/core/board';
 import { levelHash } from '../src/core/levelhash';
 import lock from '../src/levels/levels.lock.json';
 import { Game } from '../src/core/game';
+import { chamberOf } from '../src/core/moves';
 import { solve } from '../src/core/solver';
 import type { LevelDef } from '../src/core/types';
 import data from '../src/levels/levels.json';
@@ -40,8 +41,7 @@ describe('shipped levels', () => {
         for (const mv of lv.solution) {
           if (mv[0] === 't') expect(g.sendTunnel(Number(mv.slice(1)))).not.toBeNull();
           else {
-            const [c, n] = mv.slice(1).split(':').map(Number);
-            const k = g.slots.findIndex((r) => r && r.c === c && r.n === n);
+            const k = chamberOf(mv, g.slots);
             expect(k).toBeGreaterThanOrEqual(0);
             g.sendRest(k);
           }
