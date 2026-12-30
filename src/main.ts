@@ -155,7 +155,7 @@ function showAlbum() {
       <span class="txt"><b>${esc(set.name)}</b><span class="nums">Levels ${first + 1}–${first + set.count}</span>
       <span class="bl">${esc(set.blurb)}</span><span class="pr">${status}</span></span></button>`);
     const show = LEVELS[Math.min(first + 2, LEVELS.length - 1)];
-    if (show) thumbnail(card.querySelector('canvas')!, show.art, 110, show.under);
+    if (show) thumbnail(card.querySelector('canvas')!, show.art, 110, show.under, show.picks);
     card.addEventListener('click', () => {
       if (!open) {
         sfx.nope();
@@ -183,7 +183,7 @@ function showSet(k: number) {
       <canvas></canvas><span class="no">${i + 1}</span>
       <span class="nm">${open ? esc(lv.name) : 'Locked'}</span>
       <span class="st">${starStr(s)}</span></button>`);
-    thumbnail(card.querySelector('canvas')!, lv.art, 150, lv.under);
+    thumbnail(card.querySelector('canvas')!, lv.art, 150, lv.under, lv.picks);
     card.addEventListener('click', () => {
       if (!open) {
         sfx.nope();
@@ -394,7 +394,7 @@ function showJam() {
   const i = current;
   dialog(
     `<h2>Traffic jam!</h2>
-     <p>A hungry squad came home and every chamber was full.</p>
+     <p>${LEVELS[i].seats ? 'A hungry squad came home, and no chamber was free for its colour.' : 'A hungry squad came home and every chamber was full.'}</p>
      <div class="col">
        <button class="btn go" data-a="again">Try again</button>
        <button class="btn small" data-a="dig">Dig a spare chamber (−1★)</button>
@@ -408,7 +408,7 @@ function showStuck() {
   if (view.game.status !== 'play') return;
   dialog(
     `<h2>Dead end?</h2>
-     <p>Every chamber is full, and no squad can reach its crumbs on its own.</p>
+     <p>${LEVELS[i].seats ? 'No chamber is free for the squads left' : 'Every chamber is full'}, and no squad can reach its crumbs on its own.</p>
      <div class="col">
        <button class="btn go" data-a="again">Try again</button>
        <button class="btn small" data-a="dig">Dig a spare chamber (−1★)</button>

@@ -8,7 +8,7 @@ import { Game, type GameEvent, type Runner } from '../core/game';
 import { WILD } from '../core/palette';
 import type { LevelDef } from '../core/types';
 import { sfx as SFX } from './audio';
-import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawHelping, drawIce, drawKey, drawPadlock, rrect, seeded } from './draw';
+import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawHelping, drawIce, drawKey, drawPadlock, drawPick, drawSeat, rrect, seeded } from './draw';
 import { haptic as HAPTIC, readInsets } from './platform';
 
 const STEP = 0.085; // seconds per station
@@ -284,8 +284,16 @@ export class PlayView {
 
   sendRest(i: number): boolean {
     const from = { ...this.L.slots[i] };
+    const before = this.game.slots.slice();
     const r = this.game.sendRest(i);
     if (!r) return false;
+    // a squad that moved over into its own colour's chamber walks there
+    const mover = this.game.slots[i];
+    if (mover && mover !== before[i]) {
+      const p = this.L.slots[before.indexOf(mover)];
+      const v = this.vis.get(mover.id);
+      if (v && p) v.tween = { pts: [v.tween ? { x: v.x, y: v.y } : p, this.L.slots[i]], t0: this.now, dur: 0.4, kind: 'rest' };
+    }
     const v = this.vis.get(r.id) ?? { ...from, angle: -Math.PI / 2, phase: 0 };
     v.from = from;
     v.sent = this.now;
@@ -511,6 +519,7 @@ export class PlayView {
     ctx.drawImage(this.bg!, 0, 0, L.W, L.H);
     this.drawSight();
     this.drawCrumbs();
+    this.drawPicks();
     this.drawNest();
     this.drawLocks();
     this.drawSlots();
@@ -741,6 +750,14 @@ export class PlayView {
     });
   }
 
+  /** Toothpicks stand between crumbs and stay put when the crumbs are gone. */
+  private drawPicks() {
+    this.level.picks?.forEach((p, k) => {
+      const at = this.px(p);
+      drawPick(this.ctx, at.x, at.y, this.L.cs, p, k);
+    });
+  }
+
   /** Where a tunnel's padlock hangs: over its front squad. */
   private lockPt(i: number): Pt {
     const p = this.tunnelSlotPt(i, 0);
@@ -812,6 +829,9 @@ export class PlayView {
 
   private drawSlots() {
     const { ctx, L } = this;
+    this.game.paint.forEach((c, i) => {
+      if (c !== null) drawSeat(ctx, L.slots[i].x, L.slots[i].y, L.slotR, crumb(c), !this.game.slots[i]);
+    });
     this.game.slots.forEach((r, i) => {
       if (!r) return;
       const v = this.vis.get(r.id);

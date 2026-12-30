@@ -102,6 +102,7 @@ export function moves({ cells, heads, rest }: SolveFrom, r: Rules): Move[] {
     const left = march(c2, r, s);
     if (left && same(left, s)) return; // took nothing: pointless
     const r2 = rest.filter((_, k) => k !== j);
+    if (left && !roomFor(r, r2, left[0])) return; // came home in its second colour, with no chamber for it
     if (left) r2.push(left);
     out.push({ move: `r${s.join(':')}`, cells: c2, heads, rest: sortRest(r2) });
   });

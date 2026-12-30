@@ -19,6 +19,9 @@
  * - A crumb in an ice cube blocks the view and can't be taken until enough
  *   crumbs have been carried off for it to thaw.
  * - Sprinkles: any squad carries them, and they count toward its number.
+ * - Reserved seats: only a squad of its colour can rest in a painted chamber.
+ *   A squad takes its own colour's chamber first, then a plain one, and moves
+ *   over from a plain one when its own colour's chamber frees up.
  * - Second helpings: some squads carry two colours. When the first number
  *   runs out, the squad changes colour and looks for the second from the next
  *   station on, on the same lap. It goes home when both are done.
@@ -41,6 +44,7 @@ import {
   starved,
   topOf,
 } from './board';
+import { chamberFor } from './seats';
 import type { LevelDef, Squad } from './types';
 
 export const GAP = 3;
@@ -82,6 +86,8 @@ export class Game {
   readonly locks: { t: number; cell: number }[];
   readonly ice: Ice[];
   slots: (Runner | null)[];
+  /** Each chamber's paint: the only colour that can rest there, or null for a plain one. */
+  readonly paint: (number | null)[];
   trail: Runner[] = [];
   queue: Runner[] = [];
   status: Status = 'play';
@@ -108,6 +114,7 @@ export class Game {
     this.ice = r.ice;
     this.tunnels = level.columns.map((col) => col.map((s) => ({ ...s })));
     this.slots = Array.from({ length: level.slots }, () => null);
+    this.paint = this.slots.map((_, i) => level.seats?.[i] ?? null);
   }
 
   get crumbsLeft() {
@@ -145,6 +152,14 @@ export class Game {
     const r = this.slots[slot];
     if (this.status !== 'play' || !r) return null;
     this.slots[slot] = null;
+    // a squad of this colour waiting in a plain chamber moves into its own seat
+    if (this.paint[slot] !== null) {
+      const k = this.slots.findIndex((o, i) => o?.c === this.paint[slot] && this.paint[i] === null);
+      if (k >= 0) {
+        this.slots[slot] = this.slots[k];
+        this.slots[k] = null;
+      }
+    }
     r.pos = -1;
     r.walk = this.walkSteps;
     r.start = appetite(r);
@@ -165,7 +180,7 @@ export class Game {
       r.pos++;
       if (r.pos >= L) {
         this.trail.splice(this.trail.indexOf(r), 1);
-        const slot = this.slots.indexOf(null);
+        const slot = chamberFor(r.c, this.slots, this.paint);
         if (slot < 0) {
           this.status = 'jam';
           this.jammed = r;
@@ -234,17 +249,19 @@ export class Game {
   }
 
   /**
-   * Every chamber is full and nothing can help: no resting squad would take a
+   * No chamber is free for the squads that are left and nothing can help: no resting squad would take a
    * crumb on another lap, and every tunnel squad would come home hungry.
    */
   isStuck(): boolean {
-    if (this.slots.includes(null)) return false;
+    if (this.slots.some((r, i) => !r && this.paint[i] === null)) return false;
     for (const r of this.slots) {
       if (r && march(this.cells.slice(), this, packed(r))?.join() !== packed(r).join()) return false;
     }
     for (const [i, t] of this.tunnels.entries()) {
       const s = t[0];
-      if (s && !this.locked(i) && !march(this.cells.slice(), this, packed(s))) return false;
+      if (!s || this.locked(i)) continue;
+      const left = march(this.cells.slice(), this, packed(s));
+      if (!left || chamberFor(left[0], this.slots, this.paint) >= 0) return false;
     }
     return true;
   }
@@ -253,6 +270,7 @@ export class Game {
   rescue() {
     if (this.status === 'won') return;
     this.slots.push(null);
+    this.paint.push(null);
     this.rescues++;
     if (this.jammed) {
       this.slots[this.slots.length - 1] = this.jammed;

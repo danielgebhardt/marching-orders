@@ -190,7 +190,81 @@ const idle = async () => {
   check(t.taps === 0, 'Try again restarts the level');
 }
 
-// 7. a squad with a second helping changes colour on its lap
+// 7. toothpicks: drawn where they block the view, and still there once the plate is bare
+{
+  const n = LEVELS.findIndex((l) => l.picks?.length) + 1;
+  await page.goto(`${url}?level=${n}&all&speed=8`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  await page.waitForTimeout(300);
+  /** Colour halfway along the first toothpick, and whether every sight line stops at the toothpicks. */
+  const look = () =>
+    page.evaluate(() => {
+      const v = (window as any).__mo.view;
+      const p = v.level.picks[0];
+      const mid = v.px(p.d === 'v' ? { x: p.x, y: p.y + p.n / 2 } : { x: p.x + p.n / 2, y: p.y });
+      const k = v.canvas.width / window.innerWidth;
+      const [r, g, b] = v.canvas.getContext('2d').getImageData(Math.round(mid.x * k), Math.round(mid.y * k), 1, 1).data;
+      const { w, h, stations } = v.geo;
+      const short = stations.filter((s: any) => s.line.length < (s.side === 'left' || s.side === 'right' ? w : h)).length;
+      return { wood: r > 220 && g > 180 && b > 110 && b < 215 && r - b > 40, short, want: 2 * v.level.picks.reduce((a: number, q: any) => a + q.n, 0) };
+    });
+  const a = await look();
+  check(a.wood, `level ${n} draws its toothpick`);
+  check(a.short > 0 && a.short <= a.want, `the toothpick cuts ${a.short} sight lines short`);
+  for (const mv of LEVELS[n - 1].solution) {
+    const s = await idle();
+    const p = mv[0] === 't' ? s.tunnels[Number(mv.slice(1))] : s.slots[chamberOf(mv, s.slots.map((x: any) => x.squad))];
+    await page.touchscreen.tap(p.x, p.y);
+  }
+  const end = await idle();
+  check(end.status === 'won' && (await look()).wood, 'and it is still standing once the plate is bare');
+}
+
+// 8. a painted chamber stays shut to other colours, and a squad moves over into its own
+{
+  const n = LEVELS.findIndex((l) => l.seats?.length) + 1;
+  // a made-up plate where green and red come home hungry: red's chamber, and a plain one
+  const seats = [0];
+  const open = async (columns: { c: number; n: number }[][]) => {
+    await page.goto(`${url}?level=${n}&all`);
+    await page.waitForFunction(() => (window as any).__mo?.view);
+    await page.evaluate(
+      ({ columns, seats, n }) => {
+        const mo = (window as any).__mo;
+        Object.assign(mo.levels[n - 1], { art: ['BBB', 'BWB', 'BBB'], columns, seats, slots: 2, par: 9, solution: [] });
+        mo.startLevel(n - 1);
+      },
+      { columns, seats, n },
+    );
+  };
+  const tapTunnel = async () => {
+    const t = await idle();
+    await page.touchscreen.tap(t.tunnels[0].x, t.tunnels[0].y);
+    await page.waitForTimeout(80);
+    return idle();
+  };
+  // blue and cream wait in a second tunnel, so the game doesn't call a dead end
+  await open([[{ c: 3, n: 1 }, { c: 3, n: 2 }], [{ c: 4, n: 8 }, { c: 7, n: 1 }]]);
+  let t = await tapTunnel();
+  check(!t.slots[0].squad && t.slots[1].squad?.c === 3, 'green rests in the plain chamber, not the red one');
+  await tapTunnel();
+  await page.getByText('no chamber was free for its colour').waitFor({ timeout: 4000 });
+  check(true, 'a second green squad jams, and the dialog says why');
+  await page.getByText('Dig a spare chamber').click();
+  t = await T();
+  check(t.slots.length === 3 && t.slots[2].squad?.n === 2 && !t.slots[0].squad, 'the spare chamber is plain and takes it');
+
+  await open([[{ c: 0, n: 1 }, { c: 0, n: 2 }], [{ c: 4, n: 8 }, { c: 7, n: 1 }]]);
+  await tapTunnel();
+  t = await tapTunnel();
+  check(t.slots[0].squad?.n === 1 && t.slots[1].squad?.n === 2, 'red takes its own chamber first, then the plain one');
+  await page.touchscreen.tap(t.slots[0].x, t.slots[0].y);
+  await page.waitForTimeout(80);
+  t = await T();
+  check(t.slots[0].squad?.n === 2 && !t.slots[1].squad, 'when its own chamber frees up, the other red squad moves over');
+}
+
+// 9. a squad with a second helping changes colour on its lap
 {
   const front = (l: LevelDef) => (l.solution[0]?.[0] === 't' ? l.columns[Number(l.solution[0].slice(1))][0] : undefined);
   const switches = (l: LevelDef) => {

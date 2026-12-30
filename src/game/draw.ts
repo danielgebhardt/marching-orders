@@ -1,5 +1,6 @@
 /** Everything is drawn with canvas paths: no image files. */
 import { CRUMBS, type Crumb } from '../core/palette';
+import type { Pick as Toothpick } from '../core/types';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -186,6 +187,62 @@ export function drawIce(ctx: Ctx, x: number, y: number, s: number, count: number
   ctx.restore();
 }
 
+const FRILLS = ['#E5383B', '#3A86FF', '#4CBF56', '#FF6FB5', '#9B5DE5'];
+
+/**
+ * A toothpick along the cell edges, from its corner at pixel (x, y), with
+ * cells s across. One end is a point, the other wears a paper frill
+ * (coloured by k) so it stands out on brown and cream pictures.
+ */
+export function drawPick(ctx: Ctx, x: number, y: number, s: number, p: Toothpick, k = 0) {
+  const len = p.n * s;
+  const t = Math.max(3, s * 0.17);
+  const a = -s * 0.02;
+  const b = len + s * 0.02;
+  ctx.save();
+  ctx.translate(x, y);
+  if (p.d === 'v') ctx.rotate(Math.PI / 2);
+  const stick = (r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(a, -r);
+    ctx.lineTo(b - t * 1.6, -r);
+    ctx.lineTo(b + (r - t / 2), 0);
+    ctx.lineTo(b - t * 1.6, r);
+    ctx.lineTo(a, r);
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  stick(t / 2 + Math.max(1.6, s * 0.07));
+  ctx.fillStyle = INK;
+  ctx.fill();
+  stick(t / 2);
+  ctx.fillStyle = '#F0C987';
+  ctx.fill();
+  ctx.fillStyle = '#FFE9BF';
+  ctx.fillRect(a, p.d === 'v' ? 0 : -t / 2, len - t * 1.2, t * 0.4);
+  // the frill
+  const fw = Math.max(5, s * 0.34);
+  const fh = Math.max(4.5, s * 0.25);
+  const col = FRILLS[k % FRILLS.length];
+  const fan = (g: number) => {
+    ctx.beginPath();
+    ctx.moveTo(a + fw + g, 0);
+    ctx.lineTo(a - g, -fh - g);
+    ctx.lineTo(a + fw * 0.22, -fh * 0.5);
+    ctx.lineTo(a - fw * 0.15 - g, 0);
+    ctx.lineTo(a + fw * 0.22, fh * 0.5);
+    ctx.lineTo(a - g, fh + g);
+    ctx.closePath();
+  };
+  fan(Math.max(1.4, s * 0.05));
+  ctx.fillStyle = INK;
+  ctx.fill();
+  fan(0);
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.restore();
+}
+
 /** Padlocks and their keys come in two metals, so two locks never get mixed up. */
 export const METALS = [
   { name: 'gold', base: '#F4C430', dark: '#9C7410', light: '#FFF1A8' },
@@ -272,6 +329,50 @@ export function drawPadlock(ctx: Ctx, x: number, y: number, s: number, metal: nu
   ctx.arc(x, by + bh * 0.42, s * 0.07, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillRect(x - s * 0.03, by + bh * 0.42, s * 0.06, bh * 0.32);
+  ctx.restore();
+}
+
+/** A chamber painted for one colour: a painted rim, and a cushion that dims while a squad sits on it. */
+export function drawSeat(ctx: Ctx, x: number, y: number, r: number, c: Crumb, free: boolean) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.82, 0, 0, Math.PI * 2);
+  // a thin line outside the paint, so every colour shows against the soil
+  ctx.strokeStyle = lum(c.base) < 0.45 ? '#FFF0D2' : INK;
+  ctx.lineWidth = Math.max(6, r * 0.32);
+  ctx.stroke();
+  ctx.strokeStyle = c.base;
+  ctx.lineWidth = Math.max(4, r * 0.22);
+  ctx.stroke();
+  // the cushion
+  const w = r * 1.16;
+  const h = r * 0.86;
+  if (!free) ctx.globalAlpha *= 0.45;
+  ctx.fillStyle = c.dark;
+  rrect(ctx, x - w / 2, y - h / 2 + r * 0.1, w, h, r * 0.3);
+  ctx.fill();
+  ctx.fillStyle = c.base;
+  rrect(ctx, x - w / 2, y - h / 2, w, h, r * 0.3);
+  ctx.fill();
+  if (free) {
+    ctx.strokeStyle = c.dark;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.2, r * 0.06);
+    if (symbols) glyph(ctx, c, x, y, r * 0.24, c.dark);
+    else {
+      // a button and four creases
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(x + sx * r * 0.14, y + sy * r * 0.1);
+        ctx.lineTo(x + sx * r * 0.32, y + sy * r * 0.23);
+      }
+      ctx.stroke();
+      ctx.fillStyle = c.dark;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.restore();
 }
 
@@ -454,7 +555,7 @@ export function daisy(ctx: Ctx, x: number, y: number, r: number) {
 }
 
 /** Draw a level's picture into a small canvas (album cards, dialogs). */
-export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132, under?: string[]) {
+export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132, under?: string[], picks: Toothpick[] = []) {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.width = px * dpr;
   canvas.height = px * dpr;
@@ -472,4 +573,5 @@ export function thumbnail(canvas: HTMLCanvasElement, art: string[], px = 132, un
       if (i >= 0) drawCrumb(ctx, ox + x * s, oy + y * s, s, CRUMBS[i], 1, u);
     }),
   );
+  picks.forEach((p, k) => drawPick(ctx, ox + p.x * s, oy + p.y * s, s, p, k));
 }

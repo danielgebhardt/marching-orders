@@ -5,7 +5,7 @@
  * into tunnels, and keep the layout whose random-player clear rate is closest
  * to the level's target, among layouts the exact solver can clear.
  *
- *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--seed S] [--force]
+ *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--secs N] [--nodes N] [--seed S] [--force]
  *
  * Levels pinned in src/levels/levels.lock.json (shipped ones) are kept as they
  * are; only their name and tip follow scripts/lib/art.ts. --force re-rolls them.
@@ -17,6 +17,8 @@ import { SETS, SET_START } from '../src/core/sets';
 import { greedyClearRate, randomClearRate, solve } from '../src/core/solver';
 import type { IceCube, LevelDef, Lock, Squad } from '../src/core/types';
 import { PICTURES } from './lib/art';
+import { matters, pickCount, placePicks } from './lib/toothpicks';
+import { paintMatters } from './lib/seatcheck';
 import { rollSecond } from './lib/second';
 
 interface Spec {
@@ -35,6 +37,10 @@ interface Spec {
   locks?: number;
   /** Ice cubes (Cool Box). */
   ice?: number;
+  /** Toothpicks (Toothpicks). */
+  picks?: number;
+  /** Reserved Seats: [chambers, how many of them painted], one pick per try. */
+  seats?: [number, number][];
   /** Share of squads with a second helping (Second Helpings). */
   doubles?: number;
 }
@@ -77,6 +83,13 @@ function rampSpec(set: string, k: number): Spec {
     extra: a.extra,
   };
   if (set === 'cool') spec.ice = k < 8 ? 1 : k < 18 ? 2 : 3;
+  if (set === 'picks') spec.picks = pickCount(k);
+  if (set === 'seats') {
+    // the paint can only matter when there is a choice of squad, and some way to go wrong
+    spec.tunnels = Math.max(spec.tunnels, 2);
+    spec.rate = Math.min(spec.rate, 0.9);
+    spec.seats = k < 5 ? [[1, 1], [2, 2], [2, 1], [3, 2]] : k < 9 ? [[2, 1], [3, 1], [3, 2]] : [[2, 1], [3, 2]];
+  }
   if (set === 'second') {
     spec.doubles = 0.3 + 0.01 * k;
     spec.hi = Math.max(8, spec.hi - 2);
@@ -97,6 +110,16 @@ const SQUAD_SIZE: Record<string, [number, number]> = {
   gingerbread: [2, 6],
   milkshake: [3, 7],
   springroll: [2, 6],
+  'pick-gherkin': [3, 8],
+  'pick-meatball': [3, 8],
+  'seat-napkin': [3, 8],
+  'seat-tumbler': [3, 6],
+  'seat-candle': [3, 7],
+  'seat-shakers': [3, 7],
+  'seat-cutlery': [4, 10],
+  'seat-vase': [2, 6],
+  'seat-chefhat': [3, 9],
+  'seat-restaurant': [4, 12],
 };
 
 function specFor(id: string, i: number): Spec | undefined {
@@ -157,6 +180,10 @@ try {
   /* nothing pinned */
 }
 const tries = Number(opt('--tries') ?? 300);
+// --secs stops a level early once it has a layout; --nodes caps the solver on each candidate
+// (a low cap rejects layouts whose hints would be slow on a phone; hints stop at 40000)
+const secs = Number(opt('--secs') ?? Infinity);
+const maxNodes = Number(opt('--nodes') ?? 120000);
 let seed = Number(opt('--seed') ?? 7);
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
@@ -272,6 +299,14 @@ function placeIce(pic: { art: string[]; under?: string[] }, n: number): IceCube[
   return spots.map((i) => ({ x: i % w, y: Math.floor(i / w), n: ri(2, Math.max(2, Math.floor(total * 0.5))) }));
 }
 
+/** Paint some chambers, each for a colour that some squad has (later on, two of one colour if it has several squads). */
+function placeSeats(columns: Squad[][], n: number, distinct: boolean): number[] | undefined {
+  if (!n) return undefined;
+  let pool = shuffle(columns.flat().map((s) => s.c));
+  if (distinct) pool = [...new Set(pool)]; // the first levels show one chamber per colour
+  return pool.slice(0, n).sort((a, b) => a - b);
+}
+
 /** Padlock some tunnels, each with a key on a random crumb (never two keys on one crumb). */
 function placeLocks(pic: { art: string[]; under?: string[] }, n: number, tunnels: number): Lock[] | undefined {
   if (!n) return undefined;
@@ -320,34 +355,61 @@ for (const [pi, pic] of PICTURES.entries()) {
   let best: { lv: LevelDef; score: number; rate: number; greedy: number } | null = null;
   const t0 = Date.now();
   let unsolved = 0;
+  let idle = 0;
   for (let t = 0; t < tries; t++) {
+    if (best && Date.now() - t0 > secs * 1000) break;
     const columns = pic.art.some((r) => r.includes('S')) ? layoutBySim(pic, sp) : layout(pic, sp);
     const locks = placeLocks(pic, sp.locks ?? 0, sp.tunnels);
     const ice = placeIce(pic, sp.ice ?? 0);
+    const picks = sp.picks ? placePicks(pic, sp.picks, rnd) : undefined;
+    if (picks && picks.length < sp.picks!) continue;
+    const [slots, painted] = sp.seats ? sp.seats[ri(0, sp.seats.length - 1)] : [sp.slots, 0];
+    const seats = placeSeats(columns, painted, sp.tunnels === 2);
     const base = {
       art: pic.art,
       ...(pic.under ? { under: pic.under } : {}),
       columns,
-      slots: sp.slots,
+      slots,
       ...(locks ? { locks } : {}),
       ...(ice ? { ice } : {}),
+      ...(picks ? { picks } : {}),
+      ...(seats ? { seats } : {}),
     };
     checkLevel(base);
-    const sol = solve(base, 120000);
+    // cheap checks first: skip the solver if the clear rates alone can't beat the best so far
+    const rate = randomClearRate(base, 150, t + 1);
+    const greedy = greedyClearRate(base, 30, t + 1);
+    // Sprinkles turned steep where the obvious play never worked; in Toothpicks keep it working now and then
+    const steep = sp.picks && greedy === 0 && sp.greedy > 0 ? 0.15 : 0;
+    const off = Math.abs(rate - sp.rate) + Math.abs(greedy - sp.greedy) + steep;
+    if (best && off >= best.score) continue;
+    const sol = solve(base, maxNodes);
     if (!sol || sol === 'limit') {
       unsolved++;
       continue;
     }
     const squads = columns.reduce((a, c) => a + c.length, 0);
     const extra = sol.par - squads;
-    const rate = randomClearRate(base, 150, t + 1);
-    const greedy = greedyClearRate(base, 30, t + 1);
     const score =
-      Math.abs(rate - sp.rate) +
-      Math.abs(greedy - sp.greedy) +
+      off +
       (extra < sp.extra[0] ? 0.3 * (sp.extra[0] - extra) : 0) +
       (extra > sp.extra[1] ? 0.3 * (extra - sp.extra[1]) : 0);
     if (!best || score < best.score) {
+      if (seats) {
+        const m = paintMatters({ ...base, par: sol.par, solution: sol.solution }, maxNodes);
+        if (!m.used || !m.restricts) {
+          idle++;
+          continue;
+        }
+      }
+      if (picks) {
+        // every toothpick has to earn its place
+        const lv = { ...base, par: sol.par, solution: sol.solution };
+        if (!matters(lv, picks) || picks.some((p) => !matters(lv, [p]))) {
+          idle++;
+          continue;
+        }
+      }
       best = {
         score,
         rate,
@@ -359,7 +421,7 @@ for (const [pi, pic] of PICTURES.entries()) {
   if (!best) throw new Error(`${pic.id}: no solvable layout`);
   const squads = best.lv.columns.reduce((a, c) => a + c.length, 0);
   console.log(
-    `${pic.id.padEnd(11)} squads ${String(squads).padStart(2)}  par ${String(best.lv.par).padStart(2)}  rate ${best.rate.toFixed(2)} (want ${sp.rate})  greedy ${best.greedy.toFixed(2)} (want ${sp.greedy})  score ${best.score.toFixed(2)}  unsolved ${unsolved}/${tries}  ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+    `${pic.id.padEnd(11)} squads ${String(squads).padStart(2)}  par ${String(best.lv.par).padStart(2)}  rate ${best.rate.toFixed(2)} (want ${sp.rate})  greedy ${best.greedy.toFixed(2)} (want ${sp.greedy})  score ${best.score.toFixed(2)}  unsolved ${unsolved}/${tries}${best.lv.seats ? `  chambers ${best.lv.slots}/${best.lv.seats.length}` : ''}${sp.seats ? `  paint idle ${idle}` : ''}${sp.picks ? `  idle toothpicks ${idle}` : ''}  ${((Date.now() - t0) / 1000).toFixed(1)}s`,
   );
   out.push(best.lv);
 }
