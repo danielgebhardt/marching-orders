@@ -5,7 +5,7 @@
  * into tunnels, and keep the layout whose random-player clear rate is closest
  * to the level's target, among layouts the exact solver can clear.
  *
- *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--seed S] [--force]
+ *   npx tsx scripts/generate.ts [--only <id regex>] [--tries N] [--secs N] [--nodes N] [--seed S] [--force]
  *
  * Levels pinned in src/levels/levels.lock.json (shipped ones) are kept as they
  * are; only their name and tip follow scripts/lib/art.ts. --force re-rolls them.
@@ -94,6 +94,8 @@ const SQUAD_SIZE: Record<string, [number, number]> = {
   gingerbread: [2, 6],
   milkshake: [3, 7],
   springroll: [2, 6],
+  'pick-gherkin': [3, 8],
+  'pick-meatball': [3, 8],
 };
 
 function specFor(id: string, i: number): Spec | undefined {
@@ -154,6 +156,9 @@ try {
   /* nothing pinned */
 }
 const tries = Number(opt('--tries') ?? 300);
+// --secs stops a level early once it has a layout; --nodes caps the solver on each candidate
+const secs = Number(opt('--secs') ?? Infinity);
+const maxNodes = Number(opt('--nodes') ?? 120000);
 let seed = Number(opt('--seed') ?? 7);
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
@@ -315,6 +320,7 @@ for (const [pi, pic] of PICTURES.entries()) {
   let unsolved = 0;
   let idle = 0;
   for (let t = 0; t < tries; t++) {
+    if (best && Date.now() - t0 > secs * 1000) break;
     const columns = pic.art.some((r) => r.includes('S')) ? layoutBySim(pic, sp) : layout(pic, sp);
     const locks = placeLocks(pic, sp.locks ?? 0, sp.tunnels);
     const ice = placeIce(pic, sp.ice ?? 0);
@@ -330,18 +336,22 @@ for (const [pi, pic] of PICTURES.entries()) {
       ...(picks ? { picks } : {}),
     };
     checkLevel(base);
-    const sol = solve(base, 120000);
+    // cheap checks first: skip the solver if the clear rates alone can't beat the best so far
+    const rate = randomClearRate(base, 150, t + 1);
+    const greedy = greedyClearRate(base, 30, t + 1);
+    // Sprinkles turned steep where the obvious play never worked; in Toothpicks keep it working now and then
+    const steep = sp.picks && greedy === 0 && sp.greedy > 0 ? 0.15 : 0;
+    const off = Math.abs(rate - sp.rate) + Math.abs(greedy - sp.greedy) + steep;
+    if (best && off >= best.score) continue;
+    const sol = solve(base, maxNodes);
     if (!sol || sol === 'limit') {
       unsolved++;
       continue;
     }
     const squads = columns.reduce((a, c) => a + c.length, 0);
     const extra = sol.par - squads;
-    const rate = randomClearRate(base, 150, t + 1);
-    const greedy = greedyClearRate(base, 30, t + 1);
     const score =
-      Math.abs(rate - sp.rate) +
-      Math.abs(greedy - sp.greedy) +
+      off +
       (extra < sp.extra[0] ? 0.3 * (sp.extra[0] - extra) : 0) +
       (extra > sp.extra[1] ? 0.3 * (extra - sp.extra[1]) : 0);
     if (!best || score < best.score) {
