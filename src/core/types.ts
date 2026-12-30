@@ -31,6 +31,8 @@ export interface LevelDef {
   locks?: Lock[];
   /** Ice cubes: the crumb at (x, y) is frozen until n crumbs have been carried off. */
   ice?: IceCube[];
+  /** Painted chambers, by colour: only a squad of that colour can rest there. Counted in slots. */
+  seats?: number[];
   /** Number of resting chambers. */
   slots: number;
   /** Tunnels of squads, front (next out) first. */

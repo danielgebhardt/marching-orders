@@ -7,6 +7,7 @@ export function levelHash(lv: Playable & Pick<LevelDef, 'par' | 'solution'>): st
   if (lv.under) parts.push({ under: lv.under });
   if (lv.locks) parts.push({ locks: lv.locks.map((l) => [l.t, l.x, l.y]) });
   if (lv.ice) parts.push({ ice: lv.ice.map((f) => [f.x, f.y, f.n]) });
+  if (lv.seats) parts.push({ seats: lv.seats });
   const key = JSON.stringify(parts);
   let h1 = 0x811c9dc5;
   let h2 = 0x01000193;

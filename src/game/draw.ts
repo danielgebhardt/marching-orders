@@ -275,6 +275,50 @@ export function drawPadlock(ctx: Ctx, x: number, y: number, s: number, metal: nu
   ctx.restore();
 }
 
+/** A chamber painted for one colour: a painted rim, and a cushion that dims while a squad sits on it. */
+export function drawSeat(ctx: Ctx, x: number, y: number, r: number, c: Crumb, free: boolean) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.82, 0, 0, Math.PI * 2);
+  // a thin line outside the paint, so every colour shows against the soil
+  ctx.strokeStyle = lum(c.base) < 0.45 ? '#FFF0D2' : INK;
+  ctx.lineWidth = Math.max(6, r * 0.32);
+  ctx.stroke();
+  ctx.strokeStyle = c.base;
+  ctx.lineWidth = Math.max(4, r * 0.22);
+  ctx.stroke();
+  // the cushion
+  const w = r * 1.16;
+  const h = r * 0.86;
+  if (!free) ctx.globalAlpha *= 0.45;
+  ctx.fillStyle = c.dark;
+  rrect(ctx, x - w / 2, y - h / 2 + r * 0.1, w, h, r * 0.3);
+  ctx.fill();
+  ctx.fillStyle = c.base;
+  rrect(ctx, x - w / 2, y - h / 2, w, h, r * 0.3);
+  ctx.fill();
+  if (free) {
+    ctx.strokeStyle = c.dark;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.2, r * 0.06);
+    if (symbols) glyph(ctx, c, x, y, r * 0.24, c.dark);
+    else {
+      // a button and four creases
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(x + sx * r * 0.14, y + sy * r * 0.1);
+        ctx.lineTo(x + sx * r * 0.32, y + sy * r * 0.23);
+      }
+      ctx.stroke();
+      ctx.fillStyle = c.dark;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 /**
  * An ant seen from above, pointing along `angle`, `len` pixels long.
  * `phase` drives the legs (tripod gait). The number is drawn upright.

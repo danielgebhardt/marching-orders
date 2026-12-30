@@ -394,7 +394,7 @@ function showJam() {
   const i = current;
   dialog(
     `<h2>Traffic jam!</h2>
-     <p>A hungry squad came home and every chamber was full.</p>
+     <p>${LEVELS[i].seats ? 'A hungry squad came home, and no chamber was free for its colour.' : 'A hungry squad came home and every chamber was full.'}</p>
      <div class="col">
        <button class="btn go" data-a="again">Try again</button>
        <button class="btn small" data-a="dig">Dig a spare chamber (−1★)</button>
@@ -408,7 +408,7 @@ function showStuck() {
   if (view.game.status !== 'play') return;
   dialog(
     `<h2>Dead end?</h2>
-     <p>Every chamber is full, and no squad can reach its crumbs on its own.</p>
+     <p>${LEVELS[i].seats ? 'No chamber is free for the squads left' : 'Every chamber is full'}, and no squad can reach its crumbs on its own.</p>
      <div class="col">
        <button class="btn go" data-a="again">Try again</button>
        <button class="btn small" data-a="dig">Dig a spare chamber (−1★)</button>

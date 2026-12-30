@@ -1424,5 +1424,306 @@
       [{"c":0,"n":3},{"c":7,"n":9},{"c":2,"n":8,"hidden":true},{"c":4,"n":5},{"c":4,"n":3,"hidden":true},{"c":0,"n":10,"hidden":true},{"c":0,"n":6}]
     ],
     "solution": ["t2","t2","t0","t0","t0","t0","t0","t0","t0","r7:1","t2","t2","t0","t0","t0","t1","t2","t2","t2","t1","r2:2"]
+  },
+  {"id":"seat-napkin","name":"Folded Napkin","slots":3,"par":10,"tip":"A painted chamber is a reserved seat: only a squad of that colour can rest there.",
+    "art": ["RRRRRRR","RYYYYYR","RYBBBYR","RYBRBYR","RYBBBYR","RYYYYYR","RRRRRRR"],
+    "seats": [0,2],
+    "columns": [
+      [{"c":0,"n":7},{"c":4,"n":8},{"c":0,"n":3},{"c":0,"n":3}],
+      [{"c":2,"n":8},{"c":0,"n":7},{"c":2,"n":8},{"c":0,"n":5}]
+    ],
+    "solution": ["t0","t0","t0","t1","t0","t1","t1","r2:2","r4:8","t1"]
+  },
+  {"id":"seat-tumbler","name":"Water Glass","slots":2,"par":11,"tip":"A squad takes its own reserved seat first, and leaves the plain chambers for others.",
+    "art": ["W.....W","WBBBBBW","WBWBBBW","WBBBWBW","WBBBBBW",".WBWBW.",".WWWWW."],
+    "seats": [4,7],
+    "columns": [
+      [{"c":4,"n":3},{"c":4,"n":3},{"c":4,"n":5},{"c":7,"n":4},{"c":4,"n":3}],
+      [{"c":4,"n":6},{"c":7,"n":3},{"c":7,"n":3},{"c":7,"n":4},{"c":7,"n":6}]
+    ],
+    "solution": ["t0","t0","t1","t1","t1","t0","t0","t0","t1","t1","r4:2"]
+  },
+  {"id":"seat-candle","name":"Candle Lantern","slots":3,"par":11,
+    "art": ["..DDD..",".DYYYD.","DYOOOYD","DYOROYD","DYYWYYD","D.WWW.D","D.WWW.D","DDDDDDD"],
+    "seats": [0,1],
+    "columns": [
+      [{"c":9,"n":7},{"c":2,"n":5},{"c":9,"n":3},{"c":2,"n":6},{"c":0,"n":1}],
+      [{"c":9,"n":5},{"c":1,"n":5},{"c":9,"n":7},{"c":7,"n":7}]
+    ],
+    "solution": ["t0","t1","t0","t0","t1","t1","t0","t0","r1:3","t1","r2:1"]
+  },
+  {"id":"seat-shakers","name":"Salt and Pepper","slots":2,"par":11,
+    "art": [".WW..DD.","BBBB.OOO","WWWW.DDD","WBWW.DOD","WWBW.DDD","WBWW.DOD","WWWW.DDD","BBBB.OOO"],
+    "seats": [4,9],
+    "columns": [
+      [{"c":1,"n":3},{"c":7,"n":7},{"c":9,"n":3},{"c":9,"n":6},{"c":7,"n":5}],
+      [{"c":4,"n":5},{"c":9,"n":6},{"c":4,"n":6},{"c":1,"n":5},{"c":7,"n":7}]
+    ],
+    "solution": ["t0","t0","t0","t0","t1","t0","t1","t1","t1","t1","r9:3"]
+  },
+  {"id":"seat-cutlery","name":"Knife and Fork","slots":3,"par":14,
+    "art": ["RRRRRRRRR","RBWBWBWBR","RBWBWBWBR","RBBBBBWBR","RWWBWWWBR","RWWYWWWYR","RWWYWWWYR","RWWYWWWYR","RRRRRRRRR"],
+    "seats": [0,7],
+    "columns": [
+      [{"c":0,"n":7},{"c":7,"n":4},{"c":0,"n":4},{"c":7,"n":8},{"c":4,"n":8},{"c":7,"n":5}],
+      [{"c":7,"n":10},{"c":0,"n":7},{"c":2,"n":6},{"c":0,"n":9},{"c":0,"n":5},{"c":4,"n":8}]
+    ],
+    "solution": ["t1","t0","t0","t0","t1","t0","t1","t1","t1","t0","r2:2","r7:10","t0","t1"]
+  },
+  {"id":"seat-plate","name":"Dinner Plate","slots":3,"par":9,
+    "art": ["..BBBBB..",".BWWWWWB.","BWWGGGWWB","BWGOOOGWB","BWGOWOGWB","BWGOOOGWB","BWWGGGWWB",".BWWWWWB.","..BBBBB.."],
+    "seats": [3,7],
+    "columns": [
+      [{"c":7,"n":11},{"c":4,"n":12},{"c":3,"n":12}],
+      [{"c":1,"n":8},{"c":7,"n":10}],
+      [{"c":4,"n":12},{"c":7,"n":4}]
+    ],
+    "solution": ["t2","t0","t0","t2","t1","t1","t0","r1:8","r7:1"]
+  },
+  {"id":"seat-vase","name":"Table Flowers","slots":3,"par":14,
+    "art": [".K..Y..R.","KYKYOYRYR",".K..Y..R.",".G..G..G.","..G.G.G..","...GGG...","..BBBBB..","..BWBWB..","..BBBBB..","...BBB..."],
+    "seats": [2,4],
+    "columns": [
+      [{"c":4,"n":3},{"c":1,"n":1},{"c":2,"n":6},{"c":0,"n":4}],
+      [{"c":3,"n":5},{"c":3,"n":2},{"c":7,"n":2},{"c":4,"n":5}],
+      [{"c":6,"n":4},{"c":3,"n":2},{"c":4,"n":4},{"c":4,"n":4}]
+    ],
+    "solution": ["t0","t1","t1","t2","t2","t2","t2","t1","t1","t0","t0","t0","r1:1","r2:1"]
+  },
+  {"id":"seat-placemat","name":"Woven Place Mat","slots":2,"par":12,
+    "art": ["GOGOGOGOG","OYYYYYYYO","GYRYRYRYG","OYYWWWYYO","GYRWWWRYG","OYYWWWYYO","GYRYRYRYG","OYYYYYYYO","GOGOGOGOG"],
+    "seats": [0],
+    "columns": [
+      [{"c":7,"n":9},{"c":2,"n":7},{"c":3,"n":9}],
+      [{"c":1,"n":10},{"c":0,"n":8},{"c":2,"n":10}],
+      [{"c":1,"n":6},{"c":2,"n":5},{"c":3,"n":7},{"c":2,"n":10}]
+    ],
+    "solution": ["t1","t2","t2","t2","t2","t0","t0","t0","t1","t1","r0:2","r7:6"]
+  },
+  {"id":"seat-butter","name":"Butter Dish","slots":3,"par":10,
+    "art": ["....B.....","..BBBBBB..",".BWBBBBWB.",".BYYYYYYB.",".BYOYYOYB.",".BYYOYYYB.","WWWWWWWWWW","BRBRBRBRBR",".WWWWWWWW."],
+    "seats": [2,7],
+    "columns": [
+      [{"c":1,"n":3},{"c":2,"n":5},{"c":4,"n":12}],
+      [{"c":7,"n":12},{"c":0,"n":5}],
+      [{"c":4,"n":12},{"c":7,"n":8},{"c":2,"n":10}]
+    ],
+    "solution": ["t1","t1","t2","t2","t2","t0","t0","r2:3","t0","r7:1"]
+  },
+  {"id":"seat-chefhat","name":"Chef's Hat","slots":3,"par":14,
+    "art": ["..WWW.WWW.",".WKWWWWKWW","WWWWKWWWWW","WKWWWWKWWW",".WWWKWWWW.","..WWWWWW..","..WBWBWB..","..WBWBWB..","..RRRRRR..","..RYRYRY.."],
+    "seats": [4,7],
+    "columns": [
+      [{"c":0,"n":9},{"c":7,"n":5},{"c":7,"n":7},{"c":7,"n":3}],
+      [{"c":7,"n":6},{"c":6,"n":6},{"c":7,"n":8},{"c":7,"n":4}],
+      [{"c":7,"n":9},{"c":4,"n":6},{"c":7,"n":7},{"c":2,"n":3}]
+    ],
+    "solution": ["t2","t1","t0","t0","t0","t0","t1","t1","t1","t2","t2","t2","r0:4","r4:1"]
+  },
+  {"id":"seat-soup","name":"Tomato Soup","slots":3,"par":12,
+    "art": ["..W...W...","...W...W..","..W...W...",".RRRRRRRR.","BRGRORRGRB","BBRRRGRRBB","BYBYBYBYBB",".BBYBYBBB.","..BBBBBB..",".WWWWWWWW."],
+    "seats": [2,4],
+    "columns": [
+      [{"c":4,"n":9},{"c":1,"n":1},{"c":4,"n":9}],
+      [{"c":7,"n":4},{"c":0,"n":11},{"c":4,"n":6}],
+      [{"c":0,"n":7},{"c":2,"n":6},{"c":3,"n":3},{"c":7,"n":10}]
+    ],
+    "solution": ["t1","t0","t1","t0","t1","t2","t2","t2","t2","t0","r0:5","r2:2"]
+  },
+  {"id":"seat-menu","name":"The Menu","slots":3,"par":17,
+    "art": ["RRRRRRRRRR","RWWWWWWWWR","RWDDYYDDWR","RWWWWWWWWR","RWGWDDDWWR","RWWWWWWWWR","RWOWDDWWWR","RWWWWWWWWR","RWGWDDDWWR","RWWWWWWWWR","RRRRRRRRRR"],
+    "seats": [2,9],
+    "columns": [
+      [{"c":7,"n":10},{"c":7,"n":9},{"c":7,"n":4},{"c":3,"n":2},{"c":7,"n":5}],
+      [{"c":2,"n":2},{"c":0,"n":11},{"c":9,"n":12},{"c":0,"n":6},{"c":0,"n":11}],
+      [{"c":0,"n":10},{"c":1,"n":1},{"c":7,"n":4},{"c":7,"n":12},{"c":7,"n":11}]
+    ],
+    "solution": ["t2","t1","t1","t0","t0","t0","t0","t0","t2","t2","t1","t1","t1","t2","t2","r2:2","r9:4"]
+  },
+  {"id":"seat-breadbasket","name":"Bread Basket","slots":3,"par":13,
+    "art": ["..OO.OO.O.",".OYOOYOOYO","OYOOYOOYOO","RWRWRWRWRW","NYNYNYNYNY","YNYNYNYNYN","NYNYNYNYNY",".NYNYNYNY.",".NNNNNNNN."],
+    "seats": [1,8],
+    "columns": [
+      [{"c":8,"n":8},{"c":2,"n":9},{"c":0,"n":5},{"c":2,"n":4}],
+      [{"c":8,"n":8},{"c":2,"n":6},{"c":1,"n":6},{"c":1,"n":12}],
+      [{"c":7,"n":5},{"c":8,"n":11},{"c":2,"n":6}]
+    ],
+    "solution": ["t1","t1","t2","t0","t2","t0","t1","r8:7","t2","t0","r7:4","t1","t0"]
+  },
+  {"id":"seat-waiter","name":"The Waiter","slots":2,"par":15,
+    "art": ["...DDDD...","..DDDDDD..","..OODOOO..","..ODOODO..","..OOOOOO..","...ORRO...",".DDWRRWDD.","DDWRWWRWDD","DDDWWWWDDD","DDDWYWWDDD","DODWWWWDOD",".DDWYWWDD."],
+    "seats": [0],
+    "columns": [
+      [{"c":7,"n":9},{"c":9,"n":7},{"c":9,"n":4},{"c":9,"n":9},{"c":9,"n":10}],
+      [{"c":9,"n":7},{"c":1,"n":7},{"c":7,"n":7},{"c":9,"n":4}],
+      [{"c":7,"n":4},{"c":0,"n":6},{"c":1,"n":12},{"c":2,"n":2}]
+    ],
+    "solution": ["t1","t1","t0","t0","t0","t0","t0","t1","t2","t1","t2","r0:1","r7:6","t2","t2"]
+  },
+  {"id":"seat-bell","name":"Service Bell","slots":3,"par":14,
+    "art": ["....RR....","....DD....","...YYYY...",".YYOYYOYY.",".YWYYOYYO.","YWYYOYYOYY","YYYOYYOYYO","DDDDDDDDDD","NRNRNRNRNR","NNNNNNNNNN"],
+    "seats": [2,7],
+    "columns": [
+      [{"c":9,"n":3},{"c":2,"n":7},{"c":8,"n":8}],
+      [{"c":0,"n":7},{"c":2,"n":5},{"c":9,"n":9},{"c":1,"n":9}],
+      [{"c":2,"n":9},{"c":2,"n":8},{"c":7,"n":2},{"c":8,"n":7}]
+    ],
+    "solution": ["t2","t2","t2","t0","t0","t0","t2","t1","r2:2","t1","t1","t1","r2:4","r2:4"]
+  },
+  {"id":"seat-juice","name":"Grape Juice for Two","slots":2,"par":13,
+    "art": ["WPPPW.WKKKW","WPKPW.WKPKW","WPPPW.WKKKW","WPKPW.WKPKW",".WPW...WKW.","..W.....W..","..W.....W..","..W.....W..",".WWW...WWW.","GYGYGYGYGYG","YGYGYGYGYGY"],
+    "seats": [3],
+    "columns": [
+      [{"c":5,"n":9},{"c":2,"n":11},{"c":7,"n":6},{"c":6,"n":10}],
+      [{"c":7,"n":3},{"c":7,"n":7},{"c":5,"n":4}],
+      [{"c":7,"n":11},{"c":7,"n":5},{"c":6,"n":3,"hidden":true},{"c":3,"n":11}]
+    ],
+    "solution": ["t2","t2","t2","t0","t1","t1","t2","t0","r3:4","t0","r5:1","t0","t1"]
+  },
+  {"id":"seat-sauces","name":"Sauce Bottles","slots":3,"par":16,
+    "art": [".R...Y...N.",".R...Y...N.","WWW.WWW.WWW","RRR.YYY.NNN","RWR.YDY.NWN","WGW.DOD.WOW","RWR.YDY.NWN","RRR.YYY.NNN","RRR.YYY.NNN","DDDDDDDDDDD"],
+    "seats": [7,8],
+    "columns": [
+      [{"c":8,"n":3},{"c":2,"n":10},{"c":8,"n":9},{"c":9,"n":5},{"c":0,"n":10}],
+      [{"c":2,"n":5},{"c":7,"n":6,"hidden":true},{"c":9,"n":10},{"c":1,"n":2}],
+      [{"c":0,"n":5},{"c":3,"n":1},{"c":7,"n":11},{"c":8,"n":3}]
+    ],
+    "solution": ["t1","t1","t1","t2","t2","r2:4","t0","t0","t0","t2","t2","r2:4","t0","t0","t1","r7:1"]
+  },
+  {"id":"seat-mitt","name":"Oven Mitt","slots":3,"par":13,
+    "art": ["...RRRR...","..RYRRYR..","..RRRRRR..","RR.RYRRYR.","RYRRRRRRR.","RRRYRRYRR.",".RYRRRRYR.","..RRYRRRR.","..WWWWWWW.","..BWBWBWB.","..WWWWWWW.","..BBBBBBB."],
+    "seats": [0,0],
+    "columns": [
+      [{"c":0,"n":3},{"c":0,"n":11},{"c":0,"n":6,"hidden":true},{"c":7,"n":7}],
+      [{"c":0,"n":6},{"c":0,"n":10},{"c":2,"n":10}],
+      [{"c":7,"n":10},{"c":4,"n":11},{"c":0,"n":11,"hidden":true}]
+    ],
+    "solution": ["t0","t1","t0","t1","t0","t2","t1","r0:1","r7:5","t2","t0","t2","r4:1"]
+  },
+  {"id":"seat-chair","name":"Bistro Chair","slots":3,"par":13,
+    "art": [".NNNNNNNN.","NNOONNOONN","NOGGOOGGON","NOGGOOGGON","NNOONNOONN",".N......N.","RKRKRKRKRK","KRKRKRKRKR","NNNNNNNNNN",".N.N..N.N.",".N.N..N.N."],
+    "seats": [0,8],
+    "columns": [
+      [{"c":8,"n":6},{"c":6,"n":10},{"c":1,"n":7},{"c":8,"n":9}],
+      [{"c":8,"n":7},{"c":3,"n":8},{"c":8,"n":7,"hidden":true},{"c":8,"n":7,"hidden":true}],
+      [{"c":8,"n":8},{"c":0,"n":10},{"c":1,"n":9}]
+    ],
+    "solution": ["t1","t0","t2","t1","t1","t1","t2","t0","t0","r0:4","t0","t2","r3:8"]
+  },
+  {"id":"seat-cloche","name":"Silver Cloche","slots":3,"par":15,
+    "art": [".....Y.....","....YOY....","...BWBWB...","..WBPBPBW..",".BPWBWBWPB.",".WBWPBPWBW.","BWPBWPWBPWB","WBWPBWBPWBW","YYYYYYYYYYY","ROROROROROR",".YYYYYYYYY."],
+    "seats": [4,7],
+    "columns": [
+      [{"c":7,"n":10},{"c":4,"n":5},{"c":7,"n":10,"hidden":true},{"c":2,"n":10}],
+      [{"c":2,"n":7},{"c":0,"n":6,"hidden":true},{"c":5,"n":5},{"c":4,"n":10}],
+      [{"c":2,"n":6},{"c":5,"n":6},{"c":4,"n":6},{"c":1,"n":6}]
+    ],
+    "solution": ["t2","t1","t2","t2","t0","t0","t2","t1","t1","t0","t0","t1","r7:6","r4:2","r5:6"]
+  },
+  {"id":"seat-reserved","name":"Reserved Sign","slots":3,"par":18,
+    "art": ["YYYYYYYYYYY","YRRRRRRRRRY","YRWWRWWWRRY","YRWRWRWRRRY","YRWWRRWWRRY","YRWRWRWRRRY","YRWRWRWWWRY","YRRRRRRRRRY","YYYYYYYYYYY","..D.....D..",".DOD...DOD."],
+    "seats": [2,7],
+    "columns": [
+      [{"c":0,"n":6},{"c":0,"n":5},{"c":7,"n":10},{"c":1,"n":2},{"c":2,"n":8,"hidden":true}],
+      [{"c":0,"n":6},{"c":2,"n":5},{"c":2,"n":10},{"c":7,"n":10,"hidden":true},{"c":0,"n":6},{"c":2,"n":3}],
+      [{"c":9,"n":6},{"c":0,"n":7},{"c":0,"n":9},{"c":2,"n":10,"hidden":true},{"c":0,"n":4}]
+    ],
+    "solution": ["t2","t1","t1","t1","t0","t2","t0","t0","t0","t0","t2","t1","t1","t1","t2","t2","r0:6","r7:3"]
+  },
+  {"id":"seat-candelabra","name":"Candelabra","slots":3,"par":22,
+    "art": ["BOBBOOBBOB","BRBBRRBBRB","BKBBWWBBKB","BWBBKKBBWB","YYYBWWBYYY","BYBYYYYBYB","BYOBYOBOYB","BBYYOYYYBB","DDDDYODDDD","DWDWPPWDWD","DDDPYYPDDD"],
+    "seats": [1,4],
+    "columns": [
+      [{"c":1,"n":9},{"c":4,"n":5},{"c":2,"n":5},{"c":2,"n":9},{"c":4,"n":6,"hidden":true}],
+      [{"c":0,"n":4},{"c":9,"n":8,"hidden":true},{"c":4,"n":8},{"c":2,"n":9},{"c":4,"n":10}],
+      [{"c":9,"n":10},{"c":6,"n":4},{"c":4,"n":5,"hidden":true},{"c":4,"n":4},{"c":5,"n":4},{"c":7,"n":10}]
+    ],
+    "solution": ["t0","t0","t0","t1","t1","t1","t1","r2:4","t2","r9:5","r9:1","t2","t2","t1","t2","t2","t2","r6:2","t0","t0","r1:5","r2:2"]
+  },
+  {"id":"seat-coffee","name":"Coffee Machine","slots":3,"par":18,
+    "art": [".WB.WR.WG..","RRRRRRRRRRR","RDRYRDRYRDR","RRRRRRRRRRR","WBWBWBWBWBW","..D.....D..","..N.....N..",".WNW...WNW.",".WWWW..WWWW",".WWW...WWW.","DDDDDDDDDDD","RYRYRYRYRYR"],
+    "seats": [0,9],
+    "columns": [
+      [{"c":4,"n":6},{"c":2,"n":7},{"c":7,"n":9,"hidden":true},{"c":0,"n":8},{"c":0,"n":10,"hidden":true}],
+      [{"c":7,"n":8},{"c":9,"n":6,"hidden":true},{"c":8,"n":4},{"c":0,"n":10},{"c":7,"n":5,"hidden":true}],
+      [{"c":9,"n":7},{"c":7,"n":5},{"c":3,"n":1},{"c":9,"n":3},{"c":0,"n":7}]
+    ],
+    "solution": ["t1","t1","t2","t2","t1","t1","t2","t2","r9:2","t2","t0","t0","t0","t0","t0","t1","r4:3","r9:5"]
+  },
+  {"id":"seat-tablecloth","name":"Checked Tablecloth","slots":3,"par":21,
+    "art": ["RWRWRWRWRWR","WKWKWKWKWKW","RWRYRWRYRWR","WKYOYKYOYKW","RWRYRWRYRWR","WKWKWGWKWKW","RWRYRWRYRWR","WKYOYKYOYKW","RWRYRWRYRWR","WKWKWKWKWKW","RWRWRWRWRWR"],
+    "seats": [2,3],
+    "columns": [
+      [{"c":3,"n":1},{"c":6,"n":8},{"c":0,"n":10,"hidden":true},{"c":0,"n":9},{"c":7,"n":10}],
+      [{"c":6,"n":9},{"c":6,"n":3},{"c":7,"n":10},{"c":2,"n":6,"hidden":true},{"c":7,"n":5,"hidden":true}],
+      [{"c":2,"n":10},{"c":0,"n":8,"hidden":true},{"c":7,"n":10},{"c":1,"n":4},{"c":7,"n":9},{"c":0,"n":9}]
+    ],
+    "solution": ["t2","t2","t1","t2","t1","t1","t0","t0","t0","t1","t0","r6:9","t0","r3:1","r2:10","t2","t2","t2","r2:5","t1","r6:8"]
+  },
+  {"id":"seat-chef","name":"Head Chef","slots":2,"par":21,
+    "art": ["..WWWWWWWW..",".WWKWWWKWWW.",".WWWWKWWWWW.","..WWWWWWWW..","..BWBWBWBW..","..OOOOOOOO..","..ODOOOODO..","..ONNNNNNO..","..OONRRNOO..",".RRRYRRYRRR.","WWWDWWWWDWWW","WGWWWDDWWWGW"],
+    "seats": [7],
+    "columns": [
+      [{"c":1,"n":7},{"c":6,"n":3},{"c":7,"n":7,"hidden":true},{"c":7,"n":4,"hidden":true},{"c":8,"n":8}],
+      [{"c":7,"n":8},{"c":7,"n":7},{"c":7,"n":5,"hidden":true},{"c":3,"n":2}],
+      [{"c":1,"n":7},{"c":7,"n":10,"hidden":true},{"c":7,"n":10},{"c":0,"n":10}],
+      [{"c":1,"n":6},{"c":7,"n":4,"hidden":true},{"c":2,"n":2,"hidden":true},{"c":9,"n":6},{"c":4,"n":4}]
+    ],
+    "solution": ["t1","t1","t1","t1","t2","t2","t2","t3","t3","r1:1","t0","t0","t0","t0","t3","t3","t3","r1:5","t0","t2","r7:2"]
+  },
+  {"id":"seat-cafe","name":"Corner Cafe","slots":2,"par":24,
+    "art": [".NNNNNNNNN.","GWGWGWGWGWG","GWGWGWGWGWG","WGWGWGWGWGW","OBBBOOOBBBO","OBYBONOBYBO","OBBBONOBBBO","OOOOONOOOOO","OROROYOROKO","GGGGONOGGGG","DDDDDDDDDDD"],
+    "seats": [1],
+    "columns": [
+      [{"c":8,"n":5},{"c":1,"n":7,"hidden":true},{"c":9,"n":6},{"c":7,"n":3},{"c":4,"n":6}],
+      [{"c":3,"n":9},{"c":4,"n":10},{"c":0,"n":3,"hidden":true},{"c":6,"n":1},{"c":7,"n":4}],
+      [{"c":3,"n":4},{"c":3,"n":9},{"c":1,"n":10},{"c":7,"n":9,"hidden":true},{"c":9,"n":5}],
+      [{"c":3,"n":3},{"c":8,"n":8},{"c":2,"n":3,"hidden":true},{"c":1,"n":4},{"c":1,"n":10}]
+    ],
+    "solution": ["t3","t2","t2","t2","r3:7","t3","r3:5","t2","t2","t0","t0","t0","t0","t1","r1:2","t1","t1","t1","t1","t3","t0","t3","t3","r8:3"]
+  },
+  {"id":"seat-stove","name":"Busy Stove","slots":3,"par":19,
+    "art": ["..W....W....","...W....W...",".RRRR.BBBB..","DROOR.BGGBDD",".RRRR.BBBB..","WWWWWWWWWWWW","WDWRWDWRWDWW","WWWWWWWWWWWW","WDDDDDDDDDDW","WDOYOYOYOYDW","WDYOYOYOYODW","WDDDDDDDDDDW"],
+    "seats": [7,9],
+    "columns": [
+      [{"c":7,"n":7},{"c":7,"n":8},{"c":7,"n":7,"hidden":true},{"c":9,"n":5,"hidden":true}],
+      [{"c":9,"n":8},{"c":2,"n":8,"hidden":true},{"c":7,"n":6,"hidden":true},{"c":4,"n":10}],
+      [{"c":9,"n":8},{"c":9,"n":9,"hidden":true},{"c":0,"n":3},{"c":1,"n":10}],
+      [{"c":7,"n":5},{"c":0,"n":9},{"c":3,"n":2},{"c":7,"n":10}]
+    ],
+    "solution": ["t3","t2","t2","t0","t2","t1","t0","t2","t1","r1:4","r9:5","t1","t0","t0","t3","t1","t3","t3","r4:2"]
+  },
+  {"id":"seat-specials","name":"Specials Board","slots":3,"par":29,
+    "art": ["NNNNNNNNNNNN","NDDYDYDYDDDN","NDDDDDDDDDDN","NDRRDWWWWDDN","NDRGDDDDDDDN","NDOODWWWDDDN","NDOGDDDDDDDN","NDKKDWWWWDDN","NDKPDDDDDDDN","NNNNNNNNNNNN","..N......N..",".N........N."],
+    "seats": [9,9],
+    "columns": [
+      [{"c":0,"n":3},{"c":8,"n":7},{"c":9,"n":10},{"c":3,"n":2},{"c":9,"n":3},{"c":8,"n":9}],
+      [{"c":9,"n":4},{"c":2,"n":3},{"c":7,"n":8},{"c":8,"n":8},{"c":8,"n":4}],
+      [{"c":5,"n":1},{"c":9,"n":6},{"c":9,"n":8},{"c":1,"n":3,"hidden":true},{"c":8,"n":4,"hidden":true},{"c":8,"n":8,"hidden":true}],
+      [{"c":8,"n":4},{"c":9,"n":10},{"c":7,"n":3},{"c":6,"n":3,"hidden":true},{"c":9,"n":8},{"c":9,"n":5,"hidden":true}]
+    ],
+    "solution": ["t3","t2","t2","t2","t2","t2","t2","t1","r9:4","r1:3","r1:1","t0","t0","t0","t0","t0","t0","t1","t3","r9:7","t1","t1","t1","r9:4","t3","t3","t3","t3","r0:2"]
+  },
+  {"id":"seat-tablefortwo","name":"Table for Two","slots":3,"par":17,
+    "art": [".....O......",".....Y......",".K..WWW..K..","NKKRKRKRKKN.","N.RKRKRKR.N.","NWKRKRKRKWN.","NNN..P..NNN.","NGN..P..NGN.","N.N..P..N.N.","N.N.PPP.N.N.","BBBBBBBBBBBB","YYBBYYBBYYBB"],
+    "seats": [7,8],
+    "columns": [
+      [{"c":6,"n":8},{"c":6,"n":7},{"c":4,"n":5}],
+      [{"c":5,"n":6},{"c":8,"n":6,"hidden":true},{"c":4,"n":7},{"c":8,"n":9,"hidden":true}],
+      [{"c":7,"n":5},{"c":4,"n":6},{"c":8,"n":9},{"c":0,"n":10,"hidden":true}],
+      [{"c":2,"n":7},{"c":3,"n":2,"hidden":true},{"c":1,"n":1,"hidden":true}]
+    ],
+    "solution": ["t1","t1","t1","t1","t3","t3","t3","t2","t0","t2","t2","r5:6","r8:2","t0","t0","t2","r6:4"]
+  },
+  {"id":"seat-restaurant","name":"The Grand Restaurant","slots":2,"par":23,"tip":"A full house. Know who has a seat before you send them round.",
+    "art": [".R..YYYY..R.",".RR.YYYY.RR.","RRWWRRWWRRWW","RRWWRRWWRRWW","NBBNKKKKNBBN","NBYNKDDKNYBN","NBBNKDDKNBBN","NNNNNDDNNNNN","GOGNYDDYNGOG","GOGNNDDNNGOG","GGGWWWWWWGGG","DWDWDWDWDWDW"],
+    "seats": [9],
+    "columns": [
+      [{"c":9,"n":9},{"c":7,"n":5},{"c":4,"n":10},{"c":7,"n":12}],
+      [{"c":2,"n":12},{"c":6,"n":8},{"c":3,"n":5},{"c":0,"n":9}],
+      [{"c":3,"n":9},{"c":9,"n":7,"hidden":true},{"c":8,"n":10,"hidden":true},{"c":0,"n":9,"hidden":true}],
+      [{"c":8,"n":10},{"c":1,"n":4,"hidden":true},{"c":8,"n":8,"hidden":true},{"c":7,"n":7,"hidden":true}]
+    ],
+    "solution": ["t3","r8:2","t0","t0","t2","t3","t0","t0","r4:3","r9:3","r9:1","t2","t2","t1","t3","r2:4","t2","r9:5","r9:2","t1","t1","t1","t3"]
   }
 ]

@@ -8,6 +8,7 @@
  * station looks straight in along that row or column and sees the first crumb.
  */
 import { WILD, colourOf } from './palette';
+import { fits } from './seats';
 import type { LevelDef, Playable, Squad } from './types';
 
 export const EMPTY = -1;
@@ -158,15 +159,18 @@ export interface Rules {
   slots: number;
   locks: { t: number; cell: number }[];
   ice: Ice[];
+  /** Painted chambers, by colour (counted in slots). */
+  seats: number[];
 }
 
 export function rulesOf(lv: Playable): Rules {
   const { w, h, cells } = parsePlate(lv);
-  return { g: geometry(w, h), cells, columns: lv.columns, slots: lv.slots, locks: lockCells(lv), ice: iceCells(lv) };
+  return { g: geometry(w, h), cells, columns: lv.columns, slots: lv.slots, locks: lockCells(lv), ice: iceCells(lv), seats: lv.seats ?? [] };
 }
 
 /** Is there a chamber for a hungry squad of colour c, with these squads already resting? */
-export const roomFor = (r: Rules, rest: [number, number][], _c: number) => rest.length < r.slots;
+export const roomFor = (r: Rules, rest: [number, number][], c: number) =>
+  r.seats.length ? fits([...rest.map((s) => s[0]), c], r.slots, r.seats) : rest.length < r.slots;
 
 /**
  * One whole lap by a lone squad of colour c with n crumbs to carry, mutating
@@ -236,5 +240,9 @@ export function checkLevel(lv: Playable) {
       throw new Error(`colour ${c}: picture has ${need[c] ?? 0}, squads carry ${have[c] ?? 0}`);
   const carry = have.reduce((a, b) => a + (b ?? 0), 0);
   if (carry !== total) throw new Error(`squads carry ${carry} crumbs, the plate has ${total}`);
+  if (lv.seats) {
+    if (!lv.seats.length || lv.seats.length > lv.slots) throw new Error(`${lv.seats.length} painted chambers out of ${lv.slots}`);
+    for (const c of lv.seats) if (c === WILD || !have[c]) throw new Error(`a chamber is painted colour ${c}, which no squad has`);
+  }
   if (lv.slots < 1) throw new Error('needs a resting chamber');
 }
