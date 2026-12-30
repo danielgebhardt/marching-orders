@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY, checkLevel, countColours, crumbCount, geometry, iceCells, lap, lockCells, parsePlate, topOf } from '../src/core/board';
+import { EMPTY, checkLevel, countColours, crumbCount, geometry, iceCells, lap, parsePlate, rulesOf, topOf } from '../src/core/board';
 import { Game } from '../src/core/game';
 import { levelHash } from '../src/core/levelhash';
 import { moves, solve } from '../src/core/solver';
 import type { LevelDef } from '../src/core/types';
-
-const lv = (o: Partial<LevelDef> & Pick<LevelDef, 'art' | 'columns'>): LevelDef => ({
-  id: 't',
-  name: 't',
-  slots: 2,
-  par: 0,
-  solution: [],
-  ...o,
-});
+import { bfs, lv } from './helpers';
 
 describe('layered crumbs', () => {
   it('folds the under layer into the plate and counts both', () => {
@@ -25,7 +17,7 @@ describe('layered crumbs', () => {
 
   it('uncovers the crumb underneath, which then blocks the view', () => {
     const { w, h, cells } = parsePlate({ art: ['RR'], under: ['G.'] });
-    const left = lap(cells, geometry(w, h), 0, 2);
+    const left = lap(cells, { g: geometry(w, h), ice: [] }, 0, 2);
     // both reds go (each is seen from some side); green is left where red 0 was
     expect(left).toBe(0);
     expect(topOf(cells[0])).toBe(3);
@@ -71,8 +63,7 @@ describe('padlocked tunnels', () => {
   });
 
   it('the solver and move list respect locks', () => {
-    const { w, h, cells } = parsePlate(level);
-    const ms = moves(cells, [0, 0], [], level.columns, level.slots, w, h, lockCells(level));
+    const ms = moves({ cells: rulesOf(level).cells, heads: [0, 0], rest: [] }, rulesOf(level));
     expect(ms.map((m) => m.move)).toEqual(['t0']);
     expect(solve(level)).toMatchObject({ par: 2, solution: ['t0', 't1'] });
     // a key only the locked tunnel can fetch: unsolvable
@@ -121,10 +112,10 @@ describe('ice cubes', () => {
     const { w, h, cells } = parsePlate({ art: ['RG'] });
     const ice = iceCells({ art: ['RG'], ice: [{ x: 0, y: 0, n: 1 }] });
     // green is seen from the right and from above/below anyway; from the left it is behind frozen red
-    expect(lap(cells, geometry(w, h), 3, 1, ice)).toBe(0);
+    expect(lap(cells, { g: geometry(w, h), ice }, 3, 1)).toBe(0);
     const c2 = parsePlate({ art: ['GR'] }).cells;
     // green at (0,0) is visible; red at (1,0) frozen: a red squad takes nothing
-    expect(lap(c2, geometry(2, 1), 0, 1, iceCells({ art: ['GR'], ice: [{ x: 1, y: 0, n: 1 }] }))).toBe(1);
+    expect(lap(c2, { g: geometry(2, 1), ice: iceCells({ art: ['GR'], ice: [{ x: 1, y: 0, n: 1 }] }) }, 0, 1)).toBe(1);
   });
 
   it('checkLevel rejects ice that never thaws, and hashes it only when present', () => {
@@ -175,31 +166,6 @@ describe('sprinkles', () => {
     expect(sol === null || sol === 'limit' ? null : sol.par).toBeGreaterThanOrEqual(2);
   });
 });
-
-/** Breadth-first search over the same moves: the true shortest tap count. */
-function bfs(level: LevelDef): number | null {
-  const { w, h, cells } = parsePlate(level);
-  const locks = lockCells(level);
-  const ice = iceCells(level);
-  type S = { cells: Int8Array; heads: number[]; rest: [number, number][] };
-  const key = (s: S) => `${[...s.cells].join(',')}|${s.heads}|${JSON.stringify(s.rest)}`;
-  let front: S[] = [{ cells, heads: level.columns.map(() => 0), rest: [] }];
-  const seen = new Set(front.map(key));
-  for (let d = 0; d < 40 && front.length; d++) {
-    const next: S[] = [];
-    for (const s of front) {
-      if (s.cells.every((c) => c === EMPTY)) return d;
-      for (const m of moves(s.cells, s.heads, s.rest, level.columns, level.slots, w, h, locks, ice)) {
-        const k = key(m);
-        if (seen.has(k)) continue;
-        seen.add(k);
-        next.push(m);
-      }
-    }
-    front = next;
-  }
-  return null;
-}
 
 describe('solver vs brute force on random layered, locked, iced and sprinkled plates', () => {
   let seed = 12345;

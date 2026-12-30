@@ -3,6 +3,10 @@
  * '.' is an empty spot on the plate. Kept here, not in the shipped levels
  * file, so the generator can re-split them into squads.
  */
+import { PICKS } from './art/picks';
+import { SEATS } from './art/seats';
+import { SECOND } from './art/second';
+
 export interface Picture {
   id: string;
   name: string;
@@ -2677,4 +2681,8 @@ export const PICTURES: Picture[] = [
       'NNNNNNNNNNNN',
     ],
   },
+  // later sets keep their pictures in a file each
+  ...PICKS,
+  ...SEATS,
+  ...SECOND,
 ];

@@ -25,14 +25,14 @@ describe('geometry', () => {
 describe('lap', () => {
   it('takes only the first crumb in each line, and only its own colour', () => {
     const { w, h, cells } = parseArt(['RG', 'GR']);
-    const left = lap(cells, geometry(w, h), 0, 5);
+    const left = lap(cells, { g: geometry(w, h), ice: [] }, 0, 5);
     // red at (0,0) is seen from top/left; red at (1,1) from bottom/right
     expect(left).toBe(3);
     expect([...cells]).toEqual([EMPTY, 3, 3, EMPTY]);
   });
   it('stops when full', () => {
     const { w, h, cells } = parseArt(['RRR']);
-    expect(lap(cells, geometry(w, h), 0, 1)).toBe(0);
+    expect(lap(cells, { g: geometry(w, h), ice: [] }, 0, 1)).toBe(0);
     expect([...cells].filter((c) => c === 0).length).toBe(2);
   });
 });

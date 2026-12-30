@@ -1,4 +1,5 @@
 import { stars } from './core/game';
+import { chamberOf, positionOf } from './core/moves';
 import { OPEN_AFTER, SETS, SET_START, setOf } from './core/sets';
 import type { LevelDef } from './core/types';
 import { setSound, sfx, unlockAudio } from './game/audio';
@@ -286,8 +287,6 @@ function askHint() {
   }
   const g = view.game;
   const lv = LEVELS[current];
-  const heads = lv.columns.map((c, i) => c.length - g.tunnels[i].length);
-  const rest = g.slots.filter((r) => r).map((r) => [r!.c, r!.n] as [number, number]);
   worker?.terminate();
   worker = new Worker(new URL('./game/hint.worker.ts', import.meta.url), { type: 'module' });
   const asked = view;
@@ -315,13 +314,11 @@ function askHint() {
     sfx.hint();
     if (mv[0] === 't') view.hint = { kind: 't', i: Number(mv.slice(1)) };
     else {
-      const [c, n] = mv.slice(1).split(':').map(Number);
-      const k = g.slots.findIndex((r) => r && r.c === c && r.n === n);
-      view.hint = { kind: 'r', i: k };
+      view.hint = { kind: 'r', i: chamberOf(mv, g.slots) };
     }
     flashTip('Hints cost a star.');
   };
-  worker.postMessage({ level: lv, slots: g.slots.length, from: { cells: g.cells, heads, rest } });
+  worker.postMessage({ level: lv, slots: g.slots.length, from: positionOf(g) });
 }
 
 function flashTip(text: string) {

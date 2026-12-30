@@ -2,17 +2,14 @@
 // each level's solution and along a random path (dev check):
 //   npx tsx scripts/hint-check.ts [id regex]
 import { Game } from '../src/core/game';
+import { chamberOf, positionOf } from '../src/core/moves';
 import { solve } from '../src/core/solver';
 import type { LevelDef } from '../src/core/types';
 import data from '../src/levels/levels.json';
 
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
 const hint = (lv: LevelDef, g: Game) => {
-  const from = {
-    cells: g.cells,
-    heads: lv.columns.map((c, i) => c.length - g.tunnels[i].length),
-    rest: g.slots.filter((r) => r).map((r) => [r!.c, r!.n] as [number, number]),
-  };
+  const from = positionOf(g);
   const t = performance.now();
   let s = solve({ ...lv, slots: g.slots.length }, 40000, from);
   let exact = true;
@@ -41,8 +38,7 @@ for (const lv of data as LevelDef[]) {
     probe(g);
     if (mv[0] === 't') g.sendTunnel(Number(mv.slice(1)));
     else {
-      const [c, n] = mv.slice(1).split(':').map(Number);
-      g.sendRest(g.slots.findIndex((r) => r && r.c === c && r.n === n));
+      g.sendRest(chamberOf(mv, g.slots));
     }
     g.settle();
   }
