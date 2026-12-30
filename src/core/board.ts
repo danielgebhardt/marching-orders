@@ -8,7 +8,7 @@
  * station looks straight in along that row or column and sees the first crumb.
  */
 import { WILD, colourOf } from './palette';
-import type { LevelDef } from './types';
+import type { LevelDef, Pick as Toothpick } from './types';
 
 export const EMPTY = -1;
 
@@ -51,7 +51,7 @@ export interface Station {
   /** Position in cell units; the picture spans [0,w] x [0,h]. */
   x: number;
   y: number;
-  /** Cells along the line of sight, nearest first. */
+  /** Cells along the line of sight, nearest first, up to the first toothpick. Never empty. */
   line: number[];
   side: 'bottom' | 'left' | 'top' | 'right';
 }
@@ -118,15 +118,33 @@ export const isLocked = (cells: Int8Array, locks: { t: number; cell: number }[],
 
 const geoCache = new Map<string, Geometry>();
 
-export function geometry(w: number, h: number): Geometry {
-  const key = `${w}x${h}`;
+/** The pairs of neighbouring cells that toothpicks stand between, as "low,high" cell indexes. */
+export function pickEdges(w: number, picks: Toothpick[]): Set<string> {
+  const out = new Set<string>();
+  for (const p of picks)
+    for (let k = 0; k < p.n; k++) {
+      const i = p.d === 'v' ? (p.y + k) * w + p.x : p.y * w + p.x + k;
+      out.add(`${p.d === 'v' ? i - 1 : i - w},${i}`);
+    }
+  return out;
+}
+
+/** The trail round a w x h plate, with every line of sight cut short at the first toothpick. */
+export function geometry(w: number, h: number, picks: Toothpick[] = []): Geometry {
+  const key = `${w}x${h}${picks.map((p) => `;${p.d}${p.x},${p.y},${p.n}`).join('')}`;
   const hit = geoCache.get(key);
   if (hit) return hit;
+  const edges = pickEdges(w, picks);
+  const cut = (line: number[]) => {
+    if (!edges.size) return line;
+    const k = line.findIndex((a, j) => j + 1 < line.length && edges.has(`${Math.min(a, line[j + 1])},${Math.max(a, line[j + 1])}`));
+    return k < 0 ? line : line.slice(0, k + 1);
+  };
   const all: Station[] = [];
   const col = (x: number, fromBottom: boolean) =>
-    Array.from({ length: h }, (_, i) => (fromBottom ? h - 1 - i : i) * w + x);
+    cut(Array.from({ length: h }, (_, i) => (fromBottom ? h - 1 - i : i) * w + x));
   const row = (y: number, fromLeft: boolean) =>
-    Array.from({ length: w }, (_, i) => y * w + (fromLeft ? i : w - 1 - i));
+    cut(Array.from({ length: w }, (_, i) => y * w + (fromLeft ? i : w - 1 - i)));
   for (let x = w - 1; x >= 0; x--) all.push({ x: x + 0.5, y: h + 0.5, line: col(x, true), side: 'bottom' });
   for (let y = h - 1; y >= 0; y--) all.push({ x: -0.5, y: y + 0.5, line: row(y, true), side: 'left' });
   for (let x = 0; x < w; x++) all.push({ x: x + 0.5, y: -0.5, line: col(x, false), side: 'top' });
@@ -187,10 +205,28 @@ export function starved(cells: Int8Array, caps: number[]): boolean {
   return have.some((n, c) => c !== WILD && n > (caps[c] ?? 0));
 }
 
+/** Crumbs shut in by toothpicks on every side: no ant could ever see them. */
+export function shutIn(cells: Int8Array, g: Geometry): number[] {
+  const seen = new Set(g.stations.flatMap((s) => s.line));
+  return [...cells.keys()].filter((i) => cells[i] !== EMPTY && !seen.has(i));
+}
+
 /** Throws if the squads don't carry exactly the crumbs in the picture. */
-export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice'>) {
+export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice' | 'picks'>) {
   const { w, h, cells } = parsePlate(lv);
   const total = crumbCount(cells);
+  for (const p of lv.picks ?? []) {
+    // inside the plate, with a cell on both sides all along it
+    const ok =
+      p.n >= 1 &&
+      (p.d === 'v' ? p.x > 0 && p.x < w && p.y >= 0 && p.y + p.n <= h : p.y > 0 && p.y < h && p.x >= 0 && p.x + p.n <= w);
+    if (!ok) throw new Error(`toothpick at ${p.x},${p.y} is not inside the plate`);
+  }
+  if (lv.picks) {
+    if (pickEdges(w, lv.picks).size !== lv.picks.reduce((a, p) => a + p.n, 0)) throw new Error('two toothpicks overlap');
+    const shut = shutIn(cells, geometry(w, h, lv.picks));
+    if (shut.length) throw new Error(`crumb ${shut[0]} is shut in by toothpicks`);
+  }
   for (const f of lv.ice ?? []) {
     if (f.x < 0 || f.y < 0 || f.x >= w || f.y >= h || cells[f.y * w + f.x] === EMPTY) throw new Error(`ice at ${f.x},${f.y} is not on a crumb`);
     if (f.n < 1 || f.n >= total) throw new Error(`ice at ${f.x},${f.y} never thaws`);

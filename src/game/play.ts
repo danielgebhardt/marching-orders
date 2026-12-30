@@ -6,7 +6,7 @@ import { EMPTY, type Geometry, canTake, firstVisible, topOf, underOf } from '../
 import { Game, type GameEvent, type Runner } from '../core/game';
 import type { LevelDef } from '../core/types';
 import { sfx as SFX } from './audio';
-import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawIce, drawKey, drawPadlock, rrect, seeded } from './draw';
+import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawIce, drawKey, drawPadlock, drawPick, rrect, seeded } from './draw';
 import { haptic as HAPTIC, readInsets } from './platform';
 
 const STEP = 0.085; // seconds per station
@@ -491,6 +491,7 @@ export class PlayView {
     ctx.drawImage(this.bg!, 0, 0, L.W, L.H);
     this.drawSight();
     this.drawCrumbs();
+    this.drawPicks();
     this.drawNest();
     this.drawLocks();
     this.drawSlots();
@@ -718,6 +719,14 @@ export class PlayView {
       const p = this.cellPt(l.cell);
       const bob = Math.sin(this.now * 2.2 + k * 2) * cs * 0.03;
       drawKey(ctx, p.x, p.y - cs * 0.02 + bob, cs * 0.82, k);
+    });
+  }
+
+  /** Toothpicks stand between crumbs and stay put when the crumbs are gone. */
+  private drawPicks() {
+    this.level.picks?.forEach((p, k) => {
+      const at = this.px(p);
+      drawPick(this.ctx, at.x, at.y, this.L.cs, p, k);
     });
   }
 

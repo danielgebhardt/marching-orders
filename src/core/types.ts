@@ -18,6 +18,18 @@ export interface IceCube {
   n: number;
 }
 
+/**
+ * A toothpick lying along the edges between cells. It starts at the grid
+ * corner (x, y) and runs n cells right ('h') or down ('v'). Ants can't see
+ * across it from either side.
+ */
+export interface Pick {
+  x: number;
+  y: number;
+  d: 'h' | 'v';
+  n: number;
+}
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -31,6 +43,8 @@ export interface LevelDef {
   locks?: Lock[];
   /** Ice cubes: the crumb at (x, y) is frozen until n crumbs have been carried off. */
   ice?: IceCube[];
+  /** Toothpicks that block the view. They never move. */
+  picks?: Pick[];
   /** Number of resting chambers. */
   slots: number;
   /** Tunnels of squads, front (next out) first. */
