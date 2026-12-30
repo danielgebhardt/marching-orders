@@ -190,7 +190,37 @@ const idle = async () => {
   check(t.taps === 0, 'Try again restarts the level');
 }
 
-// 7. a painted chamber stays shut to other colours, and a squad moves over into its own
+// 7. toothpicks: drawn where they block the view, and still there once the plate is bare
+{
+  const n = LEVELS.findIndex((l) => l.picks?.length) + 1;
+  await page.goto(`${url}?level=${n}&all&speed=8`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  await page.waitForTimeout(300);
+  /** Colour halfway along the first toothpick, and whether every sight line stops at the toothpicks. */
+  const look = () =>
+    page.evaluate(() => {
+      const v = (window as any).__mo.view;
+      const p = v.level.picks[0];
+      const mid = v.px(p.d === 'v' ? { x: p.x, y: p.y + p.n / 2 } : { x: p.x + p.n / 2, y: p.y });
+      const k = v.canvas.width / window.innerWidth;
+      const [r, g, b] = v.canvas.getContext('2d').getImageData(Math.round(mid.x * k), Math.round(mid.y * k), 1, 1).data;
+      const { w, h, stations } = v.geo;
+      const short = stations.filter((s: any) => s.line.length < (s.side === 'left' || s.side === 'right' ? w : h)).length;
+      return { wood: r > 220 && g > 180 && b > 110 && b < 215 && r - b > 40, short, want: 2 * v.level.picks.reduce((a: number, q: any) => a + q.n, 0) };
+    });
+  const a = await look();
+  check(a.wood, `level ${n} draws its toothpick`);
+  check(a.short > 0 && a.short <= a.want, `the toothpick cuts ${a.short} sight lines short`);
+  for (const mv of LEVELS[n - 1].solution) {
+    const s = await idle();
+    const p = mv[0] === 't' ? s.tunnels[Number(mv.slice(1))] : s.slots[chamberOf(mv, s.slots.map((x: any) => x.squad))];
+    await page.touchscreen.tap(p.x, p.y);
+  }
+  const end = await idle();
+  check(end.status === 'won' && (await look()).wood, 'and it is still standing once the plate is bare');
+}
+
+// 8. a painted chamber stays shut to other colours, and a squad moves over into its own
 {
   const n = LEVELS.findIndex((l) => l.seats?.length) + 1;
   // a made-up plate where green and red come home hungry: red's chamber, and a plain one

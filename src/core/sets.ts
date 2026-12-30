@@ -17,6 +17,7 @@ export const SETS: SetDef[] = [
   { id: 'locks', name: 'Lunchbox Locks', blurb: 'Padlocked tunnels open when their key crumb is carried off.', count: 30 },
   { id: 'cool', name: 'Cool Box', blurb: 'Frozen crumbs thaw once enough others are carried off.', count: 30 },
   { id: 'sprinkles', name: 'Sprinkles', blurb: 'Any squad will carry sprinkles, and they count toward its number.', count: 30 },
+  { id: 'picks', name: 'Toothpicks', blurb: 'Toothpicks block the view, so some crumbs are only seen from another side.', count: 30 },
   { id: 'seats', name: 'Reserved Seats', blurb: 'Only a squad of the same colour can rest in a painted chamber.', count: 30 },
 ];
 
