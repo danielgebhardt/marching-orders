@@ -1425,7 +1425,7 @@
     ],
     "solution": ["t2","t2","t0","t0","t0","t0","t0","t0","t0","r7:1","t2","t2","t0","t0","t0","t1","t2","t2","t2","t1","r2:2"]
   },
-  {"id":"pick-olive","name":"Stuffed Olive","slots":4,"par":6,"tip":"Ants can't see past a toothpick. Crumbs behind one have to be reached from another side.",
+  {"id":"pick-olive","name":"Stuffed Olive","slots":4,"par":6,"tip":"Ants can't see past a toothpick. Try from another side.",
     "art": ["..GGG..",".GGGGG.","GGGGGGG","GGGRRGG","GGGRRGG",".GGGGG.","..GGG.."],
     "picks": [{"x":4,"y":3,"d":"v","n":3}],
     "columns": [
@@ -1478,7 +1478,7 @@
     ],
     "solution": ["t1","t2","t1","t1","t2","t2","t1","t1","t2","t0","t0","t0","t0","r8:3"]
   },
-  {"id":"pick-sausageroll","name":"Sausage Rolls","slots":3,"par":13,"tip":"A squad sent too soon can march the whole lap without seeing a crumb it wants.",
+  {"id":"pick-sausageroll","name":"Sausage Rolls","slots":3,"par":13,"tip":"Sent too soon, a squad can march a whole lap and see nothing it wants.",
     "art": [".OOOOOOO.","OYOOYOOYO","OOOOOOOOO","KKNKKNKKN","OOOOOOOOO","OYOOYOOYO",".OOOOOOO.","NKKNKKNKK"],
     "picks": [{"x":1,"y":7,"d":"h","n":3},{"x":6,"y":7,"d":"h","n":3},{"x":4,"y":1,"d":"v","n":4}],
     "columns": [

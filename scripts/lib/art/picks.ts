@@ -5,7 +5,7 @@ export const PICKS: Picture[] = [
   {
     id: 'pick-olive',
     name: 'Stuffed Olive',
-    tip: "Ants can't see past a toothpick. Crumbs behind one have to be reached from another side.",
+    tip: "Ants can't see past a toothpick. Try from another side.",
     art: [
       '..GGG..',
       '.GGGGG.',
@@ -93,7 +93,7 @@ export const PICKS: Picture[] = [
   {
     id: 'pick-sausageroll',
     name: 'Sausage Rolls',
-    tip: 'A squad sent too soon can march the whole lap without seeing a crumb it wants.',
+    tip: 'Sent too soon, a squad can march a whole lap and see nothing it wants.',
     art: [
       '.OOOOOOO.',
       'OYOOYOOYO',
