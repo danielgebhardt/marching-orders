@@ -17,6 +17,7 @@ import { SETS, SET_START } from '../src/core/sets';
 import { greedyClearRate, randomClearRate, solve } from '../src/core/solver';
 import type { IceCube, LevelDef, Lock, Squad } from '../src/core/types';
 import { PICTURES } from './lib/art';
+import { matters, pickCount, placePicks } from './lib/toothpicks';
 
 interface Spec {
   tunnels: number;
@@ -34,6 +35,8 @@ interface Spec {
   locks?: number;
   /** Ice cubes (Cool Box). */
   ice?: number;
+  /** Toothpicks (Toothpicks). */
+  picks?: number;
 }
 
 /**
@@ -74,6 +77,7 @@ function rampSpec(set: string, k: number): Spec {
     extra: a.extra,
   };
   if (set === 'cool') spec.ice = k < 8 ? 1 : k < 18 ? 2 : 3;
+  if (set === 'picks') spec.picks = pickCount(k);
   if (set === 'locks') {
     spec.locks = k < 15 ? 1 : 2;
     // a locked tunnel needs company: at least one more open tunnel
@@ -309,10 +313,13 @@ for (const [pi, pic] of PICTURES.entries()) {
   let best: { lv: LevelDef; score: number; rate: number; greedy: number } | null = null;
   const t0 = Date.now();
   let unsolved = 0;
+  let idle = 0;
   for (let t = 0; t < tries; t++) {
     const columns = pic.art.some((r) => r.includes('S')) ? layoutBySim(pic, sp) : layout(pic, sp);
     const locks = placeLocks(pic, sp.locks ?? 0, sp.tunnels);
     const ice = placeIce(pic, sp.ice ?? 0);
+    const picks = sp.picks ? placePicks(pic, sp.picks, rnd) : undefined;
+    if (picks && picks.length < sp.picks!) continue;
     const base = {
       art: pic.art,
       ...(pic.under ? { under: pic.under } : {}),
@@ -320,6 +327,7 @@ for (const [pi, pic] of PICTURES.entries()) {
       slots: sp.slots,
       ...(locks ? { locks } : {}),
       ...(ice ? { ice } : {}),
+      ...(picks ? { picks } : {}),
     };
     checkLevel(base);
     const sol = solve(base, 120000);
@@ -337,6 +345,14 @@ for (const [pi, pic] of PICTURES.entries()) {
       (extra < sp.extra[0] ? 0.3 * (sp.extra[0] - extra) : 0) +
       (extra > sp.extra[1] ? 0.3 * (extra - sp.extra[1]) : 0);
     if (!best || score < best.score) {
+      if (picks) {
+        // every toothpick has to earn its place
+        const lv = { ...base, par: sol.par, solution: sol.solution };
+        if (!matters(lv, picks) || picks.some((p) => !matters(lv, [p]))) {
+          idle++;
+          continue;
+        }
+      }
       best = {
         score,
         rate,
@@ -348,7 +364,7 @@ for (const [pi, pic] of PICTURES.entries()) {
   if (!best) throw new Error(`${pic.id}: no solvable layout`);
   const squads = best.lv.columns.reduce((a, c) => a + c.length, 0);
   console.log(
-    `${pic.id.padEnd(11)} squads ${String(squads).padStart(2)}  par ${String(best.lv.par).padStart(2)}  rate ${best.rate.toFixed(2)} (want ${sp.rate})  greedy ${best.greedy.toFixed(2)} (want ${sp.greedy})  score ${best.score.toFixed(2)}  unsolved ${unsolved}/${tries}  ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+    `${pic.id.padEnd(11)} squads ${String(squads).padStart(2)}  par ${String(best.lv.par).padStart(2)}  rate ${best.rate.toFixed(2)} (want ${sp.rate})  greedy ${best.greedy.toFixed(2)} (want ${sp.greedy})  score ${best.score.toFixed(2)}  unsolved ${unsolved}/${tries}${sp.picks ? `  idle toothpicks ${idle}` : ''}  ${((Date.now() - t0) / 1000).toFixed(1)}s`,
   );
   out.push(best.lv);
 }
@@ -357,9 +373,12 @@ const json =
   '[\n' +
   out
     .map((l) => {
-      const { columns, art, under, locks, ice, solution, ...rest } = l;
-      const head = JSON.stringify(rest).slice(0, -1);
-      return `  ${head},\n    "art": ${JSON.stringify(art)},\n${under ? `    "under": ${JSON.stringify(under)},\n` : ''}${locks ? `    "locks": ${JSON.stringify(locks)},\n` : ''}${ice ? `    "ice": ${JSON.stringify(ice)},\n` : ''}    "columns": [\n${columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(solution)}\n  }`;
+      // plain values on one line, then a line per list: the picture first, whatever its mechanic adds, squads, solution
+      const all = Object.entries(l);
+      const head = JSON.stringify(Object.fromEntries(all.filter(([, v]) => !Array.isArray(v)))).slice(0, -1);
+      const extras = all.filter(([k, v]) => Array.isArray(v) && !['art', 'columns', 'solution'].includes(k));
+      const lists = [['art', l.art], ...extras].map(([k, v]) => `    "${k}": ${JSON.stringify(v)},\n`).join('');
+      return `  ${head},\n${lists}    "columns": [\n${l.columns.map((c) => `      ${JSON.stringify(c)}`).join(',\n')}\n    ],\n    "solution": ${JSON.stringify(l.solution)}\n  }`;
     })
     .join(',\n') +
   '\n]\n';

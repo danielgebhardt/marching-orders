@@ -1,7 +1,7 @@
-import type { Picture } from './art';
+/** Pictures for Toothpicks (151-180), in play order: finger food, skewers and canapes. Ids start with 'pick-'. */
+import type { Picture } from '../art';
 
-/** Toothpicks (151-180): finger food, skewers and canapes. */
-export const TOOTHPICKS: Picture[] = [
+export const PICKS: Picture[] = [
   {
     id: 'pick-olive',
     name: 'Stuffed Olive',

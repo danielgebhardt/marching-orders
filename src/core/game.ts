@@ -28,14 +28,11 @@ import {
   canTake,
   crumbCount,
   firstVisible,
-  geometry,
-  iceCells,
   isFrozen,
   isLocked,
   lap,
-  lockCells,
-  parsePlate,
   peel,
+  rulesOf,
   starved,
   topOf,
 } from './board';
@@ -95,12 +92,12 @@ export class Game {
     readonly level: LevelDef,
     readonly walkSteps = 0,
   ) {
-    const { w, h, cells } = parsePlate(level);
-    this.g = geometry(w, h);
-    this.cells = cells;
-    this.left = crumbCount(cells);
-    this.locks = lockCells(level);
-    this.ice = iceCells(level);
+    const r = rulesOf(level);
+    this.g = r.g;
+    this.cells = r.cells;
+    this.left = crumbCount(r.cells);
+    this.locks = r.locks;
+    this.ice = r.ice;
     this.tunnels = level.columns.map((col) => col.map((s) => ({ ...s })));
     this.slots = Array.from({ length: level.slots }, () => null);
   }
@@ -227,11 +224,11 @@ export class Game {
   isStuck(): boolean {
     if (this.slots.includes(null)) return false;
     for (const r of this.slots) {
-      if (r && lap(this.cells.slice(), this.g, r.c, r.n, this.ice) < r.n) return false;
+      if (r && lap(this.cells.slice(), this, r.c, r.n) < r.n) return false;
     }
     for (const [i, t] of this.tunnels.entries()) {
       const s = t[0];
-      if (s && !this.locked(i) && lap(this.cells.slice(), this.g, s.c, s.n, this.ice) === 0) return false;
+      if (s && !this.locked(i) && lap(this.cells.slice(), this, s.c, s.n) === 0) return false;
     }
     return true;
   }

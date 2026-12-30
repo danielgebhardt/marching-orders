@@ -1,7 +1,7 @@
 /** Placing toothpicks (levels 151-180), and checking that each one earns its place. */
-import { EMPTY, crumbCount, geometry, lap, parsePlate, pickEdges, shutIn } from '../../src/core/board';
-import { solve } from '../../src/core/solver';
-import type { LevelDef, Pick as Toothpick } from '../../src/core/types';
+import { EMPTY, crumbCount, geometry, parsePlate, pickEdges, rulesOf, shutIn } from '../../src/core/board';
+import { type SolveFrom, moves, solve } from '../../src/core/solver';
+import type { LevelDef, Pick as Toothpick, Playable } from '../../src/core/types';
 
 /** Toothpicks for the k-th level of the set (0-29). */
 export const pickCount = (k: number) => (k < 2 ? 1 : k < 6 ? 2 : k < 12 ? 3 : k < 18 ? 4 : k < 24 ? 5 : 6);
@@ -28,33 +28,18 @@ export function placePicks(pic: { art: string[]; under?: string[] }, n: number, 
   return picks;
 }
 
-type Solved = Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'picks' | 'par' | 'solution'>;
+type Solved = Playable & Pick<LevelDef, 'par' | 'solution'>;
 
-/** Does this order of taps clear the plate with a different set of toothpicks? */
+/** Does the stored solution still clear the plate with these toothpicks instead? */
 function clears(lv: Solved, picks: Toothpick[]): boolean {
-  const { w, h, cells } = parsePlate(lv);
-  const g = geometry(w, h, picks);
-  const heads = lv.columns.map(() => 0);
-  const rest: string[] = [];
+  const r = rulesOf({ ...lv, picks });
+  let at: SolveFrom = { cells: r.cells, heads: lv.columns.map(() => 0), rest: [] };
   for (const mv of lv.solution) {
-    let c: number;
-    let n: number;
-    if (mv[0] === 't') {
-      const t = Number(mv.slice(1));
-      ({ c, n } = lv.columns[t][heads[t]++]);
-    } else {
-      const j = rest.indexOf(mv.slice(1));
-      if (j < 0) return false;
-      rest.splice(j, 1);
-      [c, n] = mv.slice(1).split(':').map(Number);
-    }
-    const left = lap(cells, g, c, n);
-    if (left > 0) {
-      if (rest.length >= lv.slots) return false;
-      rest.push(`${c}:${left}`);
-    }
+    const m = moves(at, r).find((o) => o.move === mv);
+    if (!m) return false;
+    at = m;
   }
-  return crumbCount(cells) === 0;
+  return crumbCount(at.cells) === 0;
 }
 
 /** Taking these toothpicks away breaks the stored solution, or changes par. */

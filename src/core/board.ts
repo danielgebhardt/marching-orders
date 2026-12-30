@@ -8,7 +8,7 @@
  * station looks straight in along that row or column and sees the first crumb.
  */
 import { WILD, colourOf } from './palette';
-import type { LevelDef, Pick as Toothpick } from './types';
+import type { LevelDef, Pick as Toothpick, Playable, Squad } from './types';
 
 export const EMPTY = -1;
 
@@ -165,11 +165,34 @@ export function firstVisible(cells: Int8Array, st: Station): number {
 }
 
 /**
+ * A level worked out once, for the solver and the live game. A new mechanic
+ * adds its field here instead of another argument everywhere.
+ */
+export interface Rules {
+  g: Geometry;
+  /** The plate at the start. */
+  cells: Int8Array;
+  columns: Squad[][];
+  slots: number;
+  locks: { t: number; cell: number }[];
+  ice: Ice[];
+}
+
+export function rulesOf(lv: Playable): Rules {
+  const { w, h, cells } = parsePlate(lv);
+  return { g: geometry(w, h, lv.picks), cells, columns: lv.columns, slots: lv.slots, locks: lockCells(lv), ice: iceCells(lv) };
+}
+
+/** Is there a chamber for a hungry squad of colour c, with these squads already resting? */
+export const roomFor = (r: Rules, rest: [number, number][], _c: number) => rest.length < r.slots;
+
+/**
  * One whole lap by a lone squad of colour c with n crumbs to carry, mutating
  * cells. Stops as soon as the squad is full. Returns the crumbs left to carry.
  * A frozen crumb blocks the view and can't be taken until it thaws.
  */
-export function lap(cells: Int8Array, g: Geometry, c: number, n: number, ice: Ice[] = []): number {
+export function lap(cells: Int8Array, r: Pick<Rules, 'g' | 'ice'>, c: number, n: number): number {
+  const { g, ice } = r;
   let left = ice.length ? crumbCount(cells) : 0;
   for (const st of g.stations) {
     if (n === 0) break;
@@ -212,7 +235,7 @@ export function shutIn(cells: Int8Array, g: Geometry): number[] {
 }
 
 /** Throws if the squads don't carry exactly the crumbs in the picture. */
-export function checkLevel(lv: Pick<LevelDef, 'art' | 'under' | 'columns' | 'slots' | 'locks' | 'ice' | 'picks'>) {
+export function checkLevel(lv: Playable) {
   const { w, h, cells } = parsePlate(lv);
   const total = crumbCount(cells);
   for (const p of lv.picks ?? []) {

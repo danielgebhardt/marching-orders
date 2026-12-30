@@ -2,6 +2,7 @@
  * The play field: lawn, plate, trail and the anthill below ground. Owns a
  * Game, steps it on a fixed clock and animates everything in between.
  */
+import { chamberOf } from '../core/moves';
 import { EMPTY, type Geometry, canTake, firstVisible, topOf, underOf } from '../core/board';
 import { Game, type GameEvent, type Runner } from '../core/game';
 import type { LevelDef } from '../core/types';
@@ -327,8 +328,7 @@ export class PlayView {
     if (!mv) return;
     if (mv[0] === 't') this.sendTunnel(Number(mv.slice(1)));
     else {
-      const [c, n] = mv.slice(1).split(':').map(Number);
-      const i = this.game.slots.findIndex((r) => r && r.c === c && r.n === n);
+      const i = chamberOf(mv, this.game.slots);
       if (i >= 0) this.sendRest(i);
     }
   }

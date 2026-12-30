@@ -25,6 +25,11 @@ and Android. Read `README.md` for the rules and commands.
 - After changing rules or pictures: `npx tsx scripts/generate.ts`, `npm test`,
   `npm run build`, then `npx tsx e2e/play.ts 1-90` and `e2e/flows.ts` against
   `npx vite preview --port 4173`.
+- Adding a mechanic: an optional field on `LevelDef` (or `Squad`), worked out once
+  in `rulesOf` (`Rules` in `board.ts`), hashed in `levelhash.ts` only when present.
+  Move text (`t0`, `r3:4`) is read and written only in `src/core/moves.ts`. Sets
+  after Sprinkles keep their pictures in `scripts/lib/art/<set>.ts` and their rule
+  tests in a file of their own, using `tests/helpers.ts` (brute-force check).
 - Level ids are permanent (saves are keyed by id). Don't rename them.
 
 ## State
