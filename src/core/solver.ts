@@ -6,15 +6,14 @@
  * resting squads. Heuristic: every squad still in a tunnel needs a tap, and
  * every resting squad needs another one (admissible).
  */
-import { EMPTY, type Rules, crumbCount, isLocked, lap, roomFor, rulesOf, starved } from './board';
-import { restMove } from './moves';
+import { EMPTY, type Rest, type Rules, crumbCount, isLocked, march, packed, roomFor, rulesOf, starved } from './board';
 import { WILD } from './palette';
 import type { Playable } from './types';
 
 interface Node {
   cells: Int8Array;
   heads: number[];
-  rest: [number, number][]; // [colour, crumbs], sorted
+  rest: Rest[]; // sorted
   g: number;
   f: number;
   parent: Node | null;
@@ -27,7 +26,14 @@ const keyOf = (n: Pick<Node, 'cells' | 'heads' | 'rest'>) => {
   return `${s}|${n.heads.join(',')}|${n.rest.map((r) => r.join(':')).join(',')}`;
 };
 
-const sortRest = (r: [number, number][]) => r.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+const sortRest = (r: Rest[]) => r.sort((a, b) => {
+  for (let i = 0; i < 4; i++) {
+    const d = (a[i] ?? -1) - (b[i] ?? -1);
+    if (d) return d;
+  }
+  return 0;
+});
+const same = (a: Rest, b: Rest) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 class Heap<T> {
   private a: T[] = [];
@@ -73,7 +79,7 @@ export interface Move {
   move: string;
   cells: Int8Array;
   heads: number[];
-  rest: [number, number][];
+  rest: Rest[];
 }
 
 /** Every legal tap from a state, with the state after a lone lap. */
@@ -83,21 +89,21 @@ export function moves({ cells, heads, rest }: SolveFrom, r: Rules): Move[] {
     const s = col[heads[i]];
     if (!s || (r.locks.length && isLocked(cells, r.locks, i))) return;
     const c2 = cells.slice();
-    const left = lap(c2, r, s.c, s.n);
-    if (left > 0 && !roomFor(r, rest, s.c)) return; // traffic jam
-    const r2 = left > 0 ? sortRest([...rest, [s.c, left]]) : rest;
+    const left = march(c2, r, packed(s));
+    if (left && !roomFor(r, rest, left[0])) return; // traffic jam
+    const r2 = left ? sortRest([...rest, left]) : rest;
     const h2 = heads.slice();
     h2[i]++;
     out.push({ move: `t${i}`, cells: c2, heads: h2, rest: r2 });
   });
-  rest.forEach(([c, n], j) => {
-    if (j > 0 && rest[j - 1][0] === c && rest[j - 1][1] === n) return; // same as previous
+  rest.forEach((s, j) => {
+    if (j > 0 && same(rest[j - 1], s)) return; // same as previous
     const c2 = cells.slice();
-    const left = lap(c2, r, c, n);
-    if (left === n) return; // took nothing: pointless
+    const left = march(c2, r, s);
+    if (left && same(left, s)) return; // took nothing: pointless
     const r2 = rest.filter((_, k) => k !== j);
-    if (left > 0) r2.push([c, left]);
-    out.push({ move: restMove({ c, n }), cells: c2, heads, rest: sortRest(r2) });
+    if (left) r2.push(left);
+    out.push({ move: `r${s.join(':')}`, cells: c2, heads, rest: sortRest(r2) });
   });
   return out;
 }
@@ -111,7 +117,7 @@ export interface Solution {
 export interface SolveFrom {
   cells: Int8Array;
   heads: number[];
-  rest: [number, number][];
+  rest: Rest[];
 }
 
 /**
@@ -128,17 +134,21 @@ export function solve(lv: Playable, maxNodes = 400000, from?: SolveFrom, weight 
   const dead = (m: Move) => {
     if (!wild) return false;
     const caps: number[] = [];
+    const add = ([c, n, c2, n2]: Rest) => {
+      caps[c] = (caps[c] ?? 0) + n;
+      if (c2 !== undefined) caps[c2] = (caps[c2] ?? 0) + n2;
+    };
     lv.columns.forEach((col, i) => {
-      for (let k = m.heads[i]; k < col.length; k++) caps[col[k].c] = (caps[col[k].c] ?? 0) + col[k].n;
+      for (let k = m.heads[i]; k < col.length; k++) add(packed(col[k]));
     });
-    for (const [c, n] of m.rest) caps[c] = (caps[c] ?? 0) + n;
+    m.rest.forEach(add);
     return starved(m.cells, caps);
   };
   const heur = (heads: number[], rest: unknown[]) => total - heads.reduce((a, b) => a + b, 0) + rest.length;
   const start: Node = {
     cells: from ? from.cells.slice() : cells,
     heads: from ? from.heads.slice() : lv.columns.map(() => 0),
-    rest: from ? sortRest(from.rest.map((r) => [r[0], r[1]] as [number, number])) : [],
+    rest: from ? sortRest(from.rest.slice()) : [],
     g: 0,
     f: 0,
     parent: null,
@@ -199,7 +209,7 @@ function clearRate(lv: Playable, policy: Policy, tries: number, seed: number): n
   for (let t = 0; t < tries; t++) {
     let cur = cells;
     let heads = lv.columns.map(() => 0);
-    let rest: [number, number][] = [];
+    let rest: Rest[] = [];
     // a jam is a tunnel move missing from moves(); the player may still pick it
     for (let guard = 0; guard < 500; guard++) {
       const left = count(cur);

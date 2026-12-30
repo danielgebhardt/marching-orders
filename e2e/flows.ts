@@ -190,6 +190,31 @@ const idle = async () => {
   check(t.taps === 0, 'Try again restarts the level');
 }
 
+// 7. a squad with a second helping changes colour on its lap
+{
+  const front = (l: LevelDef) => (l.solution[0]?.[0] === 't' ? l.columns[Number(l.solution[0].slice(1))][0] : undefined);
+  const switches = (l: LevelDef) => {
+    const g = new Game(l);
+    g.sendTunnel(Number(l.solution[0].slice(1)));
+    return g.settle().some((e) => e.t === 'switch');
+  };
+  const n = LEVELS.findIndex((l) => front(l)?.then && switches(l)) + 1;
+  const lv = LEVELS[n - 1];
+  const s = front(lv)!;
+  await page.goto(`${url}?level=${n}&all`);
+  await page.waitForFunction(() => (window as any).__mo?.view);
+  const t = await idle();
+  const p = t.tunnels[Number(lv.solution[0].slice(1))];
+  await page.touchscreen.tap(p.x, p.y);
+  const seen = new Set<number>();
+  for (let i = 0; i < 400 && (await T()).busy; i++) {
+    const c = await page.evaluate(() => (window as any).__mo.view.game.trail[0]?.c);
+    if (c !== undefined) seen.add(c);
+    await page.waitForTimeout(30);
+  }
+  check([...seen].join() === `${s.c},${s.then!.c}`, `level ${n}: a double squad marches in its first colour, then its second (${[...seen]})`);
+}
+
 check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await browser.close();
 process.exit(fails ? 1 : 0);

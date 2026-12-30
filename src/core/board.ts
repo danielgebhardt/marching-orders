@@ -166,15 +166,29 @@ export function rulesOf(lv: Playable): Rules {
 }
 
 /** Is there a chamber for a hungry squad of colour c, with these squads already resting? */
-export const roomFor = (r: Rules, rest: [number, number][], _c: number) => rest.length < r.slots;
+export const roomFor = (r: Rules, rest: Rest[], _c: number) => rest.length < r.slots;
 
 /**
- * One whole lap by a lone squad of colour c with n crumbs to carry, mutating
- * cells. Stops as soon as the squad is full. Returns the crumbs left to carry.
- * A frozen crumb blocks the view and can't be taken until it thaws.
+ * A squad as the solver keeps it: [colour, crumbs], then the colour and
+ * crumbs of its second helping if that is still to come.
  */
-export function lap(cells: Int8Array, r: Pick<Rules, 'g' | 'ice'>, c: number, n: number): number {
+export type Rest = [c: number, n: number, ...then: number[]];
+
+export const packed = (s: Pick<Squad, 'c' | 'n' | 'then'>): Rest => (s.then ? [s.c, s.n, s.then.c, s.then.n] : [s.c, s.n]);
+
+/** Crumbs a squad still has to carry, both helpings together. */
+export const appetite = (s: Pick<Squad, 'n' | 'then'>) => s.n + (s.then?.n ?? 0);
+
+/**
+ * One whole lap by a lone squad, mutating cells. When its first number runs
+ * out it looks for its second colour from the next station on. Returns what
+ * is left of the squad, or null if it went home full. A frozen crumb blocks
+ * the view and can't be taken until it thaws.
+ */
+export function march(cells: Int8Array, r: Pick<Rules, 'g' | 'ice'>, squad: Rest): Rest | null {
   const { g, ice } = r;
+  let [c, n, c2, n2] = squad;
+  let more = squad.length > 2;
   let left = ice.length ? crumbCount(cells) : 0;
   for (const st of g.stations) {
     if (n === 0) break;
@@ -183,9 +197,21 @@ export function lap(cells: Int8Array, r: Pick<Rules, 'g' | 'ice'>, c: number, n:
       cells[i] = peel(cells[i]);
       n--;
       left--;
+      if (n === 0 && more) {
+        [c, n] = [c2, n2];
+        more = false;
+      }
     }
   }
-  return n;
+  return n === 0 ? null : more ? [c, n, c2, n2] : [c, n];
+}
+
+/**
+ * One whole lap by a lone squad of colour c with n crumbs to carry, mutating
+ * cells. Returns the crumbs left to carry.
+ */
+export function lap(cells: Int8Array, r: Pick<Rules, 'g' | 'ice'>, c: number, n: number): number {
+  return n === 0 ? 0 : (march(cells, r, [c, n])?.[1] ?? 0);
 }
 
 export function countColours(cells: Int8Array): number[] {
@@ -229,6 +255,11 @@ export function checkLevel(lv: Playable) {
     for (const s of col) {
       if (s.c === WILD || s.c < 0 || s.c > WILD) throw new Error(`no squad can be colour ${s.c}`);
       have[s.c] = (have[s.c] ?? 0) + s.n;
+      if (!s.then) continue;
+      const { c, n } = s.then;
+      if (c === WILD || c < 0 || c > WILD || c === s.c) throw new Error(`no second helping can be colour ${c}`);
+      if (s.n < 1 || n < 1) throw new Error('both helpings need at least one crumb');
+      have[c] = (have[c] ?? 0) + n;
     }
   // sprinkles go to any squad, so each colour needs at least its own crumbs, and the totals match
   for (let c = 0; c < WILD; c++)

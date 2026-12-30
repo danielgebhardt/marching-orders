@@ -396,6 +396,42 @@ export function drawAnt(
   }
 }
 
+/**
+ * A squad's second helping: a plate in its next colour, with how many crumbs
+ * of it to come, tucked in beside an ant drawn at (x, y), `len` long.
+ */
+export function drawHelping(ctx: Ctx, x: number, y: number, len: number, c: Crumb, n: number) {
+  const r = Math.max(8.5, len * 0.22);
+  const label = String(n);
+  const fs = Math.round(r * (label.length > 1 ? 1.1 : 1.3));
+  // with symbols on, the plate is wider: its shape, then the number
+  const wide = symbols ? r * 1.25 : 0;
+  // never off the left edge of the screen
+  const cx = Math.max(x - len * 0.46 - wide * 0.2, r + wide / 2 + 4);
+  const cy = y + len * 0.36;
+  const plate = (k: number, fill: string) => {
+    ctx.fillStyle = fill;
+    rrect(ctx, cx - r - wide / 2 - k, cy - r - k, 2 * r + wide + 2 * k, 2 * (r + k), r + k);
+    ctx.fill();
+  };
+  ctx.save();
+  plate(3, INK);
+  plate(1.8, '#FFFFFF');
+  plate(0, c.base);
+  if (symbols) glyph(ctx, c, cx - wide * 0.55, cy, r * 0.42, c.dark);
+  ctx.font = `800 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = textOn(c);
+  if (textOn(c) !== INK) {
+    ctx.lineWidth = Math.max(2, fs * 0.18);
+    ctx.strokeStyle = 'rgba(46,30,21,0.75)';
+    ctx.strokeText(label, cx + wide * 0.5, cy + 0.5);
+  }
+  ctx.fillText(label, cx + wide * 0.5, cy + 0.5);
+  ctx.restore();
+}
+
 /** Seeded random numbers for scenery that must not flicker between frames. */
 export function seeded(seed: number) {
   let s = seed >>> 0 || 1;

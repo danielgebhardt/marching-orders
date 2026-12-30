@@ -19,10 +19,14 @@
  * - A crumb in an ice cube blocks the view and can't be taken until enough
  *   crumbs have been carried off for it to thaw.
  * - Sprinkles: any squad carries them, and they count toward its number.
+ * - Second helpings: some squads carry two colours. When the first number
+ *   runs out, the squad changes colour and looks for the second from the next
+ *   station on, on the same lap. It goes home when both are done.
  * - The level is won when the plate is empty.
  */
 import {
   EMPTY,
+  appetite,
   type Geometry,
   type Ice,
   canTake,
@@ -30,7 +34,8 @@ import {
   firstVisible,
   isFrozen,
   isLocked,
-  lap,
+  march,
+  packed,
   peel,
   rulesOf,
   starved,
@@ -44,7 +49,9 @@ export interface Runner {
   id: number;
   c: number;
   n: number;
-  /** Crumbs it set out with on this lap (for the pitch of the pick-up sound). */
+  /** Its second helping, until it moves on to it. */
+  then?: Squad['then'];
+  /** Crumbs it set out with on this lap, both helpings (for the pitch of the pick-up sound). */
   start: number;
   /** Station index; -1 while queued at the door. */
   pos: number;
@@ -56,6 +63,7 @@ export interface Runner {
 export type GameEvent =
   | { t: 'enter'; id: number }
   | { t: 'take'; id: number; cell: number; c: number; station: number; left: number; k: number }
+  | { t: 'switch'; id: number; c: number }
   | { t: 'home'; id: number; station: number }
   | { t: 'unlock'; tunnel: number }
   | { t: 'thaw'; cell: number }
@@ -127,7 +135,7 @@ export class Game {
     if (!this.canSendTunnel(i)) return null;
     const s = this.tunnels[i].shift()!;
     if (this.tunnels[i][0]) this.tunnels[i][0].hidden = false;
-    const r: Runner = { id: this.nextId++, c: s.c, n: s.n, start: s.n, pos: -1, walk: this.walkSteps, from: 'tunnel' };
+    const r: Runner = { id: this.nextId++, c: s.c, n: s.n, ...(s.then ? { then: s.then } : {}), start: appetite(s), pos: -1, walk: this.walkSteps, from: 'tunnel' };
     this.queue.push(r);
     this.taps++;
     return r;
@@ -139,7 +147,7 @@ export class Game {
     this.slots[slot] = null;
     r.pos = -1;
     r.walk = this.walkSteps;
-    r.start = r.n;
+    r.start = appetite(r);
     r.from = 'rest';
     this.queue.push(r);
     this.taps++;
@@ -199,9 +207,14 @@ export class Game {
     this.cells[i] = peel(this.cells[i]);
     this.left--;
     r.n--;
-    ev.push({ t: 'take', id: r.id, cell: i, c, station: r.pos, left: r.n, k: r.start - r.n - 1 });
+    ev.push({ t: 'take', id: r.id, cell: i, c, station: r.pos, left: r.n, k: r.start - appetite(r) - 1 });
     for (const f of this.ice) if (f.thaw === this.left && this.cells[f.cell] !== EMPTY) ev.push({ t: 'thaw', cell: f.cell });
     if (this.cells[i] === EMPTY) for (const l of this.locks) if (l.cell === i) ev.push({ t: 'unlock', tunnel: l.t });
+    if (r.n === 0 && r.then) {
+      ({ c: r.c, n: r.n } = r.then);
+      r.then = undefined;
+      ev.push({ t: 'switch', id: r.id, c: r.c });
+    }
     if (r.n === 0) {
       this.trail.splice(this.trail.indexOf(r), 1);
       ev.push({ t: 'home', id: r.id, station: r.pos });
@@ -211,9 +224,12 @@ export class Game {
   /** The sprinkles went to the wrong squads: some squad can never fill up. */
   isStranded(): boolean {
     const caps: number[] = [];
-    const add = (c: number, n: number) => (caps[c] = (caps[c] ?? 0) + n);
-    for (const t of this.tunnels) for (const s of t) add(s.c, s.n);
-    for (const r of [...this.slots, ...this.trail, ...this.queue]) if (r) add(r.c, r.n);
+    const add = (s: Pick<Squad, 'c' | 'n' | 'then'>) => {
+      caps[s.c] = (caps[s.c] ?? 0) + s.n;
+      if (s.then) caps[s.then.c] = (caps[s.then.c] ?? 0) + s.then.n;
+    };
+    for (const t of this.tunnels) for (const s of t) add(s);
+    for (const r of [...this.slots, ...this.trail, ...this.queue]) if (r) add(r);
     return starved(this.cells, caps);
   }
 
@@ -224,11 +240,11 @@ export class Game {
   isStuck(): boolean {
     if (this.slots.includes(null)) return false;
     for (const r of this.slots) {
-      if (r && lap(this.cells.slice(), this, r.c, r.n) < r.n) return false;
+      if (r && march(this.cells.slice(), this, packed(r))?.join() !== packed(r).join()) return false;
     }
     for (const [i, t] of this.tunnels.entries()) {
       const s = t[0];
-      if (s && !this.locked(i) && lap(this.cells.slice(), this, s.c, s.n) === 0) return false;
+      if (s && !this.locked(i) && !march(this.cells.slice(), this, packed(s))) return false;
     }
     return true;
   }

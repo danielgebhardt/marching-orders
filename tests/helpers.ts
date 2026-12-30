@@ -1,5 +1,5 @@
 /** Shared by the mechanic tests: a small level, and a brute-force check on the solver. */
-import { EMPTY, rulesOf } from '../src/core/board';
+import { EMPTY, type Rest, rulesOf } from '../src/core/board';
 import { moves } from '../src/core/solver';
 import type { LevelDef } from '../src/core/types';
 
@@ -15,7 +15,7 @@ export const lv = (o: Partial<LevelDef> & Pick<LevelDef, 'art' | 'columns'>): Le
 /** Breadth-first search over the same moves: the true shortest tap count. */
 export function bfs(level: LevelDef): number | null {
   const r = rulesOf(level);
-  type S = { cells: Int8Array; heads: number[]; rest: [number, number][] };
+  type S = { cells: Int8Array; heads: number[]; rest: Rest[] };
   const key = (s: S) => `${[...s.cells].join(',')}|${s.heads}|${JSON.stringify(s.rest)}`;
   let front: S[] = [{ cells: r.cells, heads: level.columns.map(() => 0), rest: [] }];
   const seen = new Set(front.map(key));

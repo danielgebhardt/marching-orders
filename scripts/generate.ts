@@ -17,6 +17,7 @@ import { SETS, SET_START } from '../src/core/sets';
 import { greedyClearRate, randomClearRate, solve } from '../src/core/solver';
 import type { IceCube, LevelDef, Lock, Squad } from '../src/core/types';
 import { PICTURES } from './lib/art';
+import { rollSecond } from './lib/second';
 
 interface Spec {
   tunnels: number;
@@ -34,6 +35,8 @@ interface Spec {
   locks?: number;
   /** Ice cubes (Cool Box). */
   ice?: number;
+  /** Share of squads with a second helping (Second Helpings). */
+  doubles?: number;
 }
 
 /**
@@ -74,6 +77,10 @@ function rampSpec(set: string, k: number): Spec {
     extra: a.extra,
   };
   if (set === 'cool') spec.ice = k < 8 ? 1 : k < 18 ? 2 : 3;
+  if (set === 'second') {
+    spec.doubles = 0.3 + 0.01 * k;
+    spec.hi = Math.max(8, spec.hi - 2);
+  }
   if (set === 'locks') {
     spec.locks = k < 15 ? 1 : 2;
     // a locked tunnel needs company: at least one more open tunnel
@@ -304,6 +311,10 @@ for (const [pi, pic] of PICTURES.entries()) {
       const { tip: _t, ...keep } = old;
       out.push({ ...keep, name: pic.name, ...(pic.tip ? { tip: pic.tip } : {}), art: pic.art, ...(pic.under ? { under: pic.under } : {}) });
     } else if (lock[pic.id]) throw new Error(`${pic.id} is pinned but missing from levels.json`);
+    continue;
+  }
+  if (sp.doubles) {
+    out.push(rollSecond(pic, { ...sp, doubles: sp.doubles }, { rnd, seconds: Number(opt('--seconds') ?? 30), split }));
     continue;
   }
   let best: { lv: LevelDef; score: number; rate: number; greedy: number } | null = null;

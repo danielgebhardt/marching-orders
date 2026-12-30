@@ -137,6 +137,11 @@ export const sfx = {
     tone(1760, 0.08, { vol: 0.08, type: 'sine', delay: 0.02 });
     tone(2637, 0.16, { vol: 0.07, type: 'sine', delay: 0.07 });
   },
+  /** A squad finishes its first helping and changes colour. */
+  swap() {
+    tone(587, 0.08, { to: 880, vol: 0.12, type: 'triangle' });
+    tone(1319, 0.14, { vol: 0.09, type: 'sine', delay: 0.07 });
+  },
   nope() {
     tone(150, 0.1, { to: 110, vol: 0.18 });
   },

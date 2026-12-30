@@ -2,7 +2,7 @@
 import type { LevelDef, Playable } from './types';
 
 export function levelHash(lv: Playable & Pick<LevelDef, 'par' | 'solution'>): string {
-  const parts: unknown[] = [lv.art, lv.slots, lv.columns.map((c) => c.map((s) => [s.c, s.n, s.hidden ? 1 : 0])), lv.par, lv.solution];
+  const parts: unknown[] = [lv.art, lv.slots, lv.columns.map((c) => c.map((s) => s.then ? [s.c, s.n, s.hidden ? 1 : 0, s.then.c, s.then.n] : [s.c, s.n, s.hidden ? 1 : 0])), lv.par, lv.solution];
   // newer fields only when present, so older levels keep their hashes
   if (lv.under) parts.push({ under: lv.under });
   if (lv.locks) parts.push({ locks: lv.locks.map((l) => [l.t, l.x, l.y]) });

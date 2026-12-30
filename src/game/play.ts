@@ -5,9 +5,10 @@
 import { chamberOf } from '../core/moves';
 import { EMPTY, type Geometry, canTake, firstVisible, topOf, underOf } from '../core/board';
 import { Game, type GameEvent, type Runner } from '../core/game';
+import { WILD } from '../core/palette';
 import type { LevelDef } from '../core/types';
 import { sfx as SFX } from './audio';
-import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawIce, drawKey, drawPadlock, rrect, seeded } from './draw';
+import { type Ctx, INK, METALS, crumb, daisy, drawAnt, drawCrumb, drawHelping, drawIce, drawKey, drawPadlock, rrect, seeded } from './draw';
 import { haptic as HAPTIC, readInsets } from './platform';
 
 const STEP = 0.085; // seconds per station
@@ -36,12 +37,18 @@ interface Vis {
   sent?: number;
   /** Crumbs carried this trip: each one rides on a little follower ant. */
   carried?: number;
+  /** When it last changed to its second colour. */
+  swapped?: number;
+  /** The colour of each of those crumbs. */
+  loads?: number[];
 }
 
 const MAX_FOLLOWERS = 3;
 
 interface Flight {
   c: number;
+  /** Colour it shows once a follower carries it. */
+  load: number;
   from: Pt;
   to: number; // runner id
   last: Pt;
@@ -371,8 +378,20 @@ export class PlayView {
       switch (e.t) {
         case 'take': {
           const from = this.cellPt(e.cell);
-          this.flights.push({ c: e.c, from, to: e.id, last: from, t0: this.now, dur: 0.22 });
+          const load = e.c === WILD ? (this.game.trail.find((r) => r.id === e.id)?.c ?? this.findColour(e.id)) : e.c;
+          this.flights.push({ c: e.c, load, from, to: e.id, last: from, t0: this.now, dur: 0.22 });
           this.sfx.take(e.k);
+          this.haptic.take();
+          break;
+        }
+        case 'switch': {
+          const v = this.vis.get(e.id);
+          this.colours.set(e.id, e.c);
+          if (v) {
+            v.swapped = this.now;
+            this.burst(v, crumb(e.c).base, 12);
+          }
+          this.sfx.swap();
           this.haptic.take();
           break;
         }
@@ -392,7 +411,8 @@ export class PlayView {
         case 'rest': {
           const v = this.vis.get(e.id);
           if (v) {
-            v.carried = 0; // unloads at home before resting
+            v.carried = 0;
+            v.loads = []; // unloads at home before resting
             const p = this.L.slots[e.slot];
             v.tween = { pts: [{ x: v.x, y: v.y }, this.L.door, { x: p.x, y: p.y }], t0: this.now, dur: 0.45, kind: 'rest' };
           }
@@ -763,6 +783,7 @@ export class PlayView {
         const bob = front ? Math.sin(this.now * 5 + i) * 1.2 : 0;
         ctx.globalAlpha = (front ? 1 : 0.92) * (this.game.locked(i) ? 0.55 : 1);
         drawAnt(ctx, p.x, p.y + bob, -Math.PI / 2, L.nestAnt * (front ? 1 : 0.84), crumb(s.c, s.hidden), front ? this.now * 6 + i : 0, label);
+        if (s.then && !s.hidden) drawHelping(ctx, p.x, p.y + bob, L.nestAnt * (front ? 1 : 0.84), crumb(s.then.c), s.then.n);
         ctx.globalAlpha = 1;
       }
       if (squads.length > t.rows) {
@@ -797,6 +818,7 @@ export class PlayView {
       if (v?.tween) return; // drawn while moving
       const p = L.slots[i];
       drawAnt(ctx, p.x, p.y + Math.sin(this.now * 3 + i) * 1, -Math.PI / 2, L.slotR * 1.6, crumb(r.c), this.now * 2 + i, String(r.n));
+      if (r.then) drawHelping(ctx, p.x, p.y, L.slotR * 1.6, crumb(r.then.c), r.then.n);
       if (v) Object.assign(v, p);
     });
   }
@@ -807,7 +829,11 @@ export class PlayView {
     const walkDur = WALK_STEPS * STEP;
     const draw = (r: Runner, v: Vis, len: number, alpha = 1, scale = 1) => {
       ctx.globalAlpha = alpha;
+      // a squad starting its second helping puffs up for a moment
+      const since = this.now - (v.swapped ?? -9);
+      if (since < 0.35) scale *= 1 + 0.35 * Math.sin((since / 0.35) * Math.PI);
       drawAnt(ctx, v.x, v.y, v.angle, len * scale, crumb(r.c), v.phase, r.n > 0 ? String(r.n) : undefined);
+      if (r.then) drawHelping(ctx, v.x, v.y, len * scale, crumb(r.then.c), r.then.n);
       ctx.globalAlpha = 1;
     };
     const face = (v: Vis, nx: number, ny: number) => {
@@ -862,7 +888,7 @@ export class PlayView {
         if (q < -1) continue;
         const a = this.trailPt(q);
         const b = this.trailPt(Math.min(q + 0.05, this.geo.stations.length - 1));
-        this.drawFollower(a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x) || v.angle, r.c, v.phase - k * 1.7);
+        this.drawFollower(a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x) || v.angle, r.c, v.phase - k * 1.7, this.loadOf(v, k, r.c));
       }
       draw(r, v, L.antLen);
     }
@@ -884,7 +910,7 @@ export class PlayView {
       ctx.globalAlpha = 1 - k * k;
       for (let j = m; j >= 1; j--) {
         const d = this.followGap(j);
-        this.drawFollower(v.x - Math.cos(v.angle) * d, v.y - Math.sin(v.angle) * d, v.angle, r.c, v.phase - j * 1.7);
+        this.drawFollower(v.x - Math.cos(v.angle) * d, v.y - Math.sin(v.angle) * d, v.angle, r.c, v.phase - j * 1.7, this.loadOf(v, j, r.c));
       }
       ctx.globalAlpha = 1;
       draw(r, v, L.antLen, 1 - k * k, 1 + 0.4 * Math.sin(k * Math.PI));
@@ -898,13 +924,19 @@ export class PlayView {
     return this.L.antLen * 0.5 + f * 0.45 + (k - 1) * f * 0.9;
   }
 
+  /** What the k-th follower carries: the latest crumbs, newest at the back. */
+  private loadOf(v: Vis, k: number, c: number) {
+    const m = Math.min(v.carried ?? 0, MAX_FOLLOWERS);
+    return v.loads?.[v.loads.length - 1 - (m - k)] ?? c;
+  }
+
   /** A small worker ant carrying one crumb on its back. */
-  private drawFollower(x: number, y: number, angle: number, c: number, phase: number) {
+  private drawFollower(x: number, y: number, angle: number, c: number, phase: number, load = c) {
     const { ctx, L } = this;
     const len = L.antLen * 0.62;
     drawAnt(ctx, x, y, angle, len, crumb(c), phase);
     const s = Math.max(7, L.cs * 0.46);
-    drawCrumb(ctx, x - Math.cos(angle) * len * 0.18 - s / 2, y - Math.sin(angle) * len * 0.18 - s / 2 - 2, s, crumb(c));
+    drawCrumb(ctx, x - Math.cos(angle) * len * 0.18 - s / 2, y - Math.sin(angle) * len * 0.18 - s / 2 - 2, s, crumb(load));
   }
 
   /** Move v along its tween; true when finished. */
@@ -936,7 +968,10 @@ export class PlayView {
       const v = this.vis.get(f.to) ?? this.leaving.find((l) => l.r.id === f.to)?.v;
       if (v) f.last = { x: v.x, y: v.y };
       if (k >= 1) {
-        if (v) v.carried = (v.carried ?? 0) + 1;
+        if (v) {
+          v.carried = (v.carried ?? 0) + 1;
+          (v.loads ??= []).push(f.load);
+        }
         return false;
       }
       const e = k * k;
@@ -998,7 +1033,7 @@ export class PlayView {
   targets() {
     return {
       tunnels: this.L.tunnels.map((t, i) => ({ ...this.tunnelSlotPt(i, 0), x: t.x, locked: this.game.locked(i) })),
-      slots: this.L.slots.map((s, i) => ({ ...s, squad: this.game.slots[i] ? { c: this.game.slots[i]!.c, n: this.game.slots[i]!.n } : null })),
+      slots: this.L.slots.map((s, i) => ({ ...s, squad: this.game.slots[i] ? { c: this.game.slots[i]!.c, n: this.game.slots[i]!.n, then: this.game.slots[i]!.then } : null })),
       busy: this.game.busy,
       status: this.game.status,
       taps: this.game.taps,

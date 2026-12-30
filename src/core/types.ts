@@ -2,6 +2,8 @@
 export interface Squad {
   c: number;
   n: number;
+  /** Second Helpings: the colour and number it moves on to once n reaches zero. */
+  then?: { c: number; n: number };
   /** Shown as "?" until it reaches the front of its tunnel. */
   hidden?: boolean;
 }
@@ -37,7 +39,7 @@ export interface LevelDef {
   columns: Squad[][];
   /** Fewest taps that clear the level. */
   par: number;
-  /** One shortest solution (see core/moves.ts): "t<col>" sends a tunnel's front squad, "r<colour>:<n>" re-sends a resting one. */
+  /** One shortest solution (see core/moves.ts): "t<col>" sends a tunnel's front squad, "r<colour>:<n>" re-sends a resting one ("r<colour>:<n>:<colour>:<n>" with a second helping to come). */
   solution: string[];
 }
 
